@@ -1,0 +1,47 @@
+@font-face {
+  font-family: Inter;
+  src: url("/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Playfair Display";
+  src: url("/playfair-display.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 400 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/geist-mono.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --font-inter: Inter, system-ui, sans-serif;
+  --font-playfair: "Playfair Display", Georgia, serif;
+  --font-geist-mono: "Geist Mono", ui-monospace, monospace;
+}
+/* Same root theme as the configured upstream instance, including dark mode. */
+:root, :root.dark {
+  --radius: 0.25rem;
+  --primary: oklch(0.549 0.223 238.7);
+  --primary-foreground: oklch(0.98 0 0);
+}
+body {
+  font-family: var(--font-inter);
+}
+[contenteditable],
+pre,
+h1 {
+  overflow-wrap: anywhere;
+}
+button:not(:disabled),
+a[href] {
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-gradient-text {
+    animation: none;
+  }
+}

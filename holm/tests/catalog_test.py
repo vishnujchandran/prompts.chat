@@ -11,7 +11,8 @@ HERE = Path(__file__).resolve().parents[1]
 class CatalogTests(unittest.TestCase):
     def test_packaged_catalog(self):
         csv.field_size_limit(4 * 1024 * 1024)
-        data = HERE / 'dist/package/web/data'
+        self.assertFalse((HERE/'dist/package/web/data/catalog.json').exists())
+        data = HERE / 'dist/package/api/delivery/data'
         catalog = json.loads((data / 'catalog.json').read_bytes())
         chunks = {prefix: json.loads((data / file).read_bytes()) for prefix,file in catalog['chunks'].items()}
         with (HERE.parent/'prompts.csv').open(encoding='utf-8-sig',newline='') as source:

@@ -1,0 +1,87 @@
+import {admitted,gate,protectedFile,protectedWeb} from './organization.js';
+import {published} from './publication.js';
+import {subscriptions} from './subscriptions.js';
+import {privatePrompts} from './private-prompts.js';
+// Holm v1: projected identity and private bookmarks; storage is never keyed by client identity.
+const headers = {'Cache-Control':'private, no-store', Vary:'Cookie, Authorization','X-Content-Type-Options':'nosniff'};
+const json = (data,status=200)=>Response.json(data,{status,headers});
+function localPath(value, origin, expected) {
+  if (!value) return null;
+  const u=new URL(value,origin);
+  if(u.origin!==origin || u.username || u.password || (expected && u.pathname!==expected)) return null;
+  return u.pathname+u.search;
+}
+function returnPath(value) {
+  if (!value || value.length>2048 || !/^\/(?!\/)/.test(value) || /[\\#\x00-\x1f]|%2f|%5c/i.test(value)) return '/';
+  const u=new URL(value,'https://local.invalid');
+  if (!/^\/(?:$|prompts(?:\/|$)|collection$|me\/prompts$|feed$|bots(?:\/|$)|skills$|promptmasters$|taste$|categories(?:\/|$)|tags(?:\/|$))/.test(u.pathname)) return '/';
+  return u.pathname+u.search;
+}
+export default {
+  async fetch(req, env) {
+    const h=env.holm, url=new URL(req.url), path=url.pathname;
+    const member=h.auth.getMember();
+    if(!admitted(h,member)){
+      const back=returnPath(path==='/login'||path==='/register' ? url.searchParams.get('return') : path+url.search);
+      const login=!member&&['GET','HEAD'].includes(req.method)&&!path.startsWith('/api/') ? localPath(h.auth.getLoginURL(back),url.origin,'/auth/login'):null;
+      if(login&&(path==='/login'||path==='/register'))return new Response(null,{status:302,headers:{...headers,Location:login}});
+      return gate(req,url,h,member,login);
+    }
+    if(path==='/api/access'&&req.method==='GET')return json({approved:true,memberId:member.id});
+    if(['GET','HEAD'].includes(req.method)){
+      const redirect=to=>new Response(null,{status:302,headers:{...headers,Location:to}});
+      if(path==='/support')return redirect('/');
+      if(path==='/docs'||path==='/docs/guide')return redirect('/docs/self-hosting');
+      if(path==='/login'||path==='/register'){
+        const back=returnPath(url.searchParams.get('return'));
+        if(h.auth.getMember())return redirect(back);
+        const link=localPath(h.auth.getLoginURL(back),url.origin,'/auth/login');
+        return link?redirect(link):json({error:'Account service unavailable'},503);
+      }
+    }
+    if (!path.startsWith('/api/')) return protectedWeb(req,h,path);
+    if (path==='/api/leaderboard' && req.method==='GET') {
+      const period=url.searchParams.get('period')||'all';
+      if(!['all','month','week'].includes(period))return json({error:'Invalid period'},400);
+      return protectedFile(h,`/data/leaderboard-${period}.json`);
+    }
+    if (path==='/api/session' && req.method==='GET') {
+      const m=h.auth.getMember(), back=returnPath(url.searchParams.get('return'));
+      return json(m?{member:{id:m.id,name:m.name||'Member',picture:localPath(m.picture,url.origin)},account:localPath(h.auth.getAccountURL(back),url.origin,'/auth/account'),logout:localPath(h.auth.getLogoutURL(),url.origin,'/auth/logout')}:{member:null,login:localPath(h.auth.getLoginURL(back),url.origin,'/auth/login')});
+    }
+    if(path==='/api/published'||path.startsWith('/api/published/'))return published(req,h,path);
+    if(path==='/api/me/subscriptions'||path.startsWith('/api/categories/'))return subscriptions(req,h,path);
+    if(path==='/api/me/prompts'||path==='/api/prompts'||path.startsWith('/api/prompts/'))return privatePrompts(req,h);
+    if(path==='/api/media-generate'&&req.method==='GET')return json({imageModels:[],videoModels:[],audioModels:[]});
+    if(path!=='/api/collection')return json({error:'Not found'},404);
+    const m=h.auth.getMember();
+    if(!m || !h.auth.isLoggedIn())return json({error:'Unauthorized'},401);
+    if(req.headers.get('X-Member')!==m.id)return json({error:'Session changed'},403);
+    const ds=h.app.member.ds, collection='bookmarks';
+    if(req.method==='GET') {
+      const id=url.searchParams.get('promptId');
+      if(id)return json({saved:!!ds.findOne(collection,{promptId:id})});
+      const cursor=url.searchParams.get('cursor')||'0';
+      if(!/^\d{1,6}$/.test(cursor))return json({error:'Invalid cursor'},400);
+      const offset=Number(cursor), rows=ds.find(collection,{}, {limit:31,offset,order:'desc'});
+      return json({ids:rows.slice(0,30).map(x=>x.promptId),cursor:rows.length>30?String(offset+30):null});
+    }
+    if(!['POST','DELETE'].includes(req.method))return json({error:'Method not allowed'},405);
+    if(req.headers.get('Origin')!==url.origin)return json({error:'Session changed'},403);
+    let id=url.searchParams.get('promptId');
+    if(req.method==='POST') {
+      if(req.headers.get('content-type')?.split(';')[0]!=='application/json')return json({error:'JSON required'},415);
+      if(Number(req.headers.get('content-length'))>512)return json({error:'Body too large'},413);
+      const bytes=await req.arrayBuffer();if(bytes.byteLength>512)return json({error:'Body too large'},413);
+      try{id=JSON.parse(new TextDecoder().decode(bytes)).promptId;}catch{return json({error:'Invalid JSON'},400);}
+    }
+    if(typeof id!=='string'|| !/^(?:[a-f0-9]{24}|pub[a-f0-9]{32})$/.test(id))return json({error:'Invalid prompt'},400);
+    if(req.method==='POST' && !(id.startsWith('pub')?h.app.ds.findOne('published_index',{key:id}):h.private.read('catalog-ids.txt').includes('\n'+id+'\n')))return json({error:'Unknown prompt'},404);
+    return json(ds.transaction(tx=>{
+      const existing=tx.findOne(collection,{promptId:id});
+      if(req.method==='POST'&&!existing)tx.insert(collection,{promptId:id});
+      if(req.method==='DELETE'&&existing)tx.delete(collection,{id:existing.id});
+      return {saved:req.method==='POST'};
+    }));
+  }
+};

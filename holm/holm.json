@@ -1,4 +1,5 @@
 {
   "name": "prompts-chat", "title": "prompts.chat", "description": "Browse and copy community prompts from a local catalog.",
-  "web": {"spa": false, "headers": [{"path": "/*", "set": {"Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}}]}
+  "ds": {"indexes":{"category_subscriptions":["memberId","categoryId"],"bookmarks":["promptId"],"published_index":["key"],"published_bodies":["key"],"publication_fences":["key","owner"],"private_prompts":["key"],"private_prompt_versions":["key"]}},
+  "web": {"spa": false, "headers": [{"path": "/*", "set": {"Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"}}]}
 }
