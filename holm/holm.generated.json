@@ -1,0 +1,25 @@
+{
+  "digest": "sha256:8ff58619dbb72905667862f3609b7fda7d0e231d2dc8bc1bf6d008e3a806939b",
+  "inputs": {
+    "symbolHash": "sha256:fd56ac3e3f7b2d7b78081faafdae08e9c71a39652cb36b0303e29d8c5996dbb7",
+    "themeColor": "#262626",
+    "name": "Prompt Library",
+    "subtitle": "A self-hosted prompt library with private collections and text prompts.",
+    "iconStyle": "glass"
+  },
+  "generator": {
+    "id": "holm app identity generate",
+    "version": "0.325.0",
+    "dependencies": {}
+  },
+  "outputs": {
+    "web/404.html": "sha256:9b3e613be0c65980a0ef2ff72859b402a0e767cddbbb4cf567fab178fb84b9c9",
+    "web/favicon.ico": "sha256:5de50d9435a73418cab4fedc915025680066f6962eafc7218ce437fbc5351132",
+    "web/favicon.png": "sha256:8443a31edd06b1f96d5eae079c7f7d75da66fff78ca822100ecba65f5de1303f",
+    "web/favicon.svg": "sha256:5273e6e1fbe5e455459bf87c8569437f2c645b969d6e29d86f5ba38bcbbc6236",
+    "web/icon-192.png": "sha256:f1f01668c332ae7e21df3cb30828fa334f6172b7d9373b2554f0851453d68793",
+    "web/icon-512.png": "sha256:499b3cfbbafe70782cff7c17d063dccd2ac09883b2df0dac00cddbdf0eeabe9a",
+    "web/icon-maskable-512.png": "sha256:acfec07faa9fedaa2c7d4f3928efea461a0f7d265828e08b8fec0c5b3a499234",
+    "web/social_preview.png": "sha256:ea8f03f191c865d17ffd662b3e2e38f0419f33245e6d14f9bd54ed5cd0d0a31e"
+  }
+}
