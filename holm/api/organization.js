@@ -17,7 +17,7 @@ export function admitted(h,m){
 }
 export function gate(req,url,h,member,loginURL){
   if(!member && url.pathname==='/' && ['GET','HEAD'].includes(req.method))
-    return answer(req.method==='HEAD'?null:h.private.read('welcome.html'),200,'text/html; charset=utf-8',req.method==='HEAD');
+    return answer(req.method==='HEAD'?null:h.private.read('welcome.html').replaceAll('__SOCIAL_CARD_URL__',()=>esc(new URL('/og.png',url.origin).href)),200,'text/html; charset=utf-8',req.method==='HEAD');
   const status=member?403:401;
   if(url.pathname==='/api/access' && req.method==='GET')return answer(JSON.stringify({approved:false,...(member?{memberId:member.id}:{})}),status,'application/json');
   if(url.pathname.startsWith('/api/')||url.pathname.startsWith('/data/')||url.pathname.startsWith('/i18n/')||!['GET','HEAD'].includes(req.method)||/\.(?:js|json|css)$/.test(url.pathname))

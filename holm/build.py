@@ -52,10 +52,11 @@ def build(stage):
     shutil.copyfile(HERE / 'holm.json', stage / 'holm.json')
     for name in ['logo.svg', 'favicon/favicon-96x96.png']:
         shutil.copyfile(ROOT / 'public' / name, web / ('logo.svg' if name.endswith('svg') else 'icon.png'))
-    for name in ['logo-dark.svg','deepwiki.svg','context7.svg','og.png','book-cover.jpg']:
+    for name in ['logo-dark.svg','deepwiki.svg','context7.svg','book-cover.jpg']:
         shutil.copyfile(ROOT/'public'/name,web/name)
     shutil.copyfile(ROOT/'public/favicon/apple-touch-icon.png',web/'apple-touch-icon.png')
     (web/'manifest.webmanifest').write_bytes(encoded({'name':'prompts.chat','short_name':'prompts.chat','start_url':'/','icons':[{'src':'/icon.png','sizes':'96x96','type':'image/png'}]}))
+    shutil.copyfile(HERE/'assets/prompt-library-card.png',web/'og.png')
     (web/'sponsors').mkdir()
     for name in ['neon.svg','neon-dark.svg']:
         shutil.copyfile(ROOT/'public/sponsors'/name,web/'sponsors'/name)
@@ -117,6 +118,9 @@ def build(stage):
         (web/'i18n'/f.name).write_bytes(encoded(selected))
     subprocess.run(['node',str(HERE/'bundle.mjs'),str(web)],cwd=HERE,check=True)
     confine_site(stage)
+    # Generate only generic identity assets, after moving all member content out of web/.
+    shutil.copyfile(HERE/'holm.symbol.svg', stage/'holm.symbol.svg')
+    subprocess.run(['holm', 'app', 'identity', 'generate', str(stage)], check=True)
     return len(index)
 
 
