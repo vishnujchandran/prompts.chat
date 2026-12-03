@@ -23,7 +23,10 @@ with sync_playwright() as w:
                 assert abs(copy['y']+copy['height']/2-hero['y']-hero['height']/2)<=1
                 assert p.locator('main img').first.is_visible()==(width>=768)
                 avatar=p.get_by_role('button',name='Holm account');expect(avatar).to_be_visible();expect(p.get_by_role('link',name='Sign in',exact=True)).not_to_be_visible();expect(p.locator('main').get_by_role('link',name='Sign in')).to_have_count(0)
-                avatar.focus();p.keyboard.press('Enter');signin=p.get_by_role('link',name='Sign in',exact=True);expect(signin).to_be_visible();expect(signin).to_have_attribute('href','/login');p.keyboard.press('Escape');expect(signin).not_to_be_visible();expect(avatar).to_be_focused()
+                avatar.focus();p.keyboard.press('Enter');signin=p.get_by_role('link',name='Sign in',exact=True);expect(signin).to_be_visible();expect(signin).to_have_attribute('href','/login')
+                trigger=avatar.bounding_box();panel=signin.locator('..').bounding_box();assert abs(panel['x']+panel['width']-trigger['x']-trigger['width'])<=1 and 0<=panel['y']-(trigger['y']+trigger['height'])<=12,(trigger,panel)
+                p.keyboard.press('Escape');expect(signin).not_to_be_visible();expect(avatar).to_be_focused()
+                avatar.click();expect(signin).to_be_visible();h.click();expect(signin).not_to_be_visible()
                 assert p.locator('script,iframe').count()==0 and all(not s.startswith(('/api/','/data/','/i18n/')) for s in requests);assert not p.evaluate('document.documentElement.scrollWidth>innerWidth');btn.click();p.wait_for_url('**/auth/login?**');assert parse_qs(urlsplit(p.url).query)['redirect']==['/prompts'];
                 for path in ['/prompts','/index.html','/app.js','/data/catalog.json','/api/published']:
                     assert c.request.get(origin+path).status==401,path
