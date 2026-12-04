@@ -19,7 +19,7 @@ def member(browser,label):
     return ctx,p,{'X-Member':ctx.request.get(origin+'/api/session').json()['member']['id'],'Origin':origin}
 
 with sync_playwright() as pw:
-    b=pw.chromium.launch();a,p,ah=member(b,'Author');other,q,bh=member(b,'Reader');guest,g,_=member(b,'Colleague')
+    b=pw.chromium.launch();a,p,ah=member(b,'Author');other,q,bh=member(b,'Reader');guest=b.new_context();g=guest.new_page()
     title='Round trip '+secrets.token_hex(5);secret='Private original '+secrets.token_hex(8);released='A published example '+secrets.token_hex(8);last='Withdrawn edit '+secrets.token_hex(8)
     search=origin+'/prompts/?q='+quote(title);errs=[]
     for tab in (p,q,g):tab.on('pageerror',lambda e:errs.append(str(e)))
@@ -31,7 +31,7 @@ with sync_playwright() as pw:
     for c in (guest,other):
         r=c.request.get(api);assert r.ok and r.json()['content']==released and 'editKey' not in r.json() and key not in r.text() and secret not in r.text();assert 'no-store' in r.headers['cache-control'];assert c.request.get(api+'/versions').status==404
     g.goto(search);g.get_by_role('link',name=title,exact=True).first.click();expect(g).to_have_url(public);expect(g.get_by_text(released,exact=True)).to_be_visible();expect(g.get_by_role('link',name='Edit Prompt')).to_have_count(0)
-    assert other.request.patch(origin+'/api/prompts/'+key,headers={**bh,'If-Match':'2','X-Publish':'public'},data={'type':'TEXT','isPrivate':False,'title':title,'content':'not the owner'}).status==404
+    assert other.request.patch(origin+'/api/prompts/'+key,headers={**bh,'If-Match':'2','X-Publish':'web'},data={'type':'TEXT','isPrivate':False,'title':title,'content':'not the owner'}).status==404
     q.goto(public);q.get_by_role('button',name='Add to Collection',exact=True).click();expect(q.get_by_role('button',name='In Collection',exact=True)).to_be_visible()
     p.get_by_role('link',name='Edit Prompt').click();stale=a.new_page();stale.goto(draft+'/edit');expect(stale.locator('textarea[name=content]')).to_have_value(released)
     p.get_by_role('switch',name='Private').click();p.locator('textarea[name=content]').fill(last);p.locator('form button[type=submit]').click();p.wait_for_url(draft);expect(p.get_by_text(last,exact=True)).to_be_visible()
@@ -40,4 +40,4 @@ with sync_playwright() as pw:
         r=c.request.get(api);assert r.status==404 and all(v not in r.text() for v in [title,released,last,secret]);assert title not in c.request.get(origin+'/api/published').text()
     g.goto(search);expect(g.get_by_text('No prompts found',exact=True)).to_be_visible();g.goto(public);expect(g.get_by_role('heading',name='Prompt not found.')).to_be_visible();q.goto(origin+'/collection');expect(q.get_by_role('link',name=title)).to_have_count(0)
     versions=a.request.get(origin+'/api/prompts/'+key+'/versions',headers=ah).json()['versions'];assert [v['content'] for v in versions]==[last,released,secret];assert not errs,errs
-    print('PASS: private → published → withdrawn, organization browse/search/direct URL, independent member denial, stale edit blocked, private history retained');b.close()
+    print('PASS: private → published → withdrawn, guest browse/search/direct URL, independent member denial, stale edit blocked, private history retained');b.close()

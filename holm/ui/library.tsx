@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getPromptUrl } from "@/lib/urls";
 import { useSearchParams } from "./bridges";
+import {DatasetTools} from './dataset-tools';
 import { BookmarkButton } from './collection';
 import strings from "../en.json";
 
@@ -41,7 +42,7 @@ type Row = {
   date?: string;
   featured?: boolean;
 };
-export type Catalog = { entries: Row[]; chunks: Record<string, string> };
+export type Catalog = { entries: Row[]; chunks: Record<string, string>; categories?:Term[]; tags?:Term[] };
 export const Library = createContext<Catalog>({ entries: [], chunks: {} });
 export const useCatalog = () => useContext(Library);
 export const detailURL = (p: Row) => getPromptUrl(p.publicId || p.id, p.slug);
@@ -108,6 +109,7 @@ function useBodies(rows: Row[]) {
 }
 export function cardData(p:Row,content:string){return {...p,id:p.publicId||p.id,content,description:p.description||null,structuredFormat:p.structuredFormat||null,mediaUrl:null,isPrivate:false,author:author(p),contributors:p.contributors?.map(byName),category:p.category||null,tags:(p.tags||[]).map(tag=>({tag})),voteCount:p.votes,createdAt:new Date(p.date||0)};}
 const listingColumns = { default: 1, md: 2, lg: 2, xl: 3 };
+import {Pending} from './loading';
 export function Cards({ rows, layout = 'grid' }: { rows: Row[]; layout?: 'grid' | 'listing' }) {
   const s = useBodies(rows);
   if (s.failed)
@@ -116,7 +118,7 @@ export function Cards({ rows, layout = 'grid' }: { rows: Row[]; layout?: 'grid' 
         {strings.bodyFailed} {strings.retry}
       </button>
     );
-  if (!s.texts) return <p role="status">{strings.loading}</p>;
+  if (!s.texts) return <Pending cards={rows.length}/>;
   const cards = rows.map((p, i) => (
         <PromptCard
           key={p.id}
@@ -200,6 +202,7 @@ export function Listing() {
           <span className="text-xs text-muted-foreground" role="status">{t('search.found', {count:filtered.length})}</span>
         </div>
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <DatasetTools/>
           <Button size="sm" className="h-8 text-xs w-full sm:w-auto" asChild><a href="/prompts/new"><Plus className="h-3.5 w-3.5 mr-1"/>{t('prompts.create')}</a></Button>
         </div>
       </div>
@@ -225,6 +228,8 @@ export function Listing() {
         <div className="flex-1 min-w-0">
           {rows.length ? (
             <Cards rows={rows} layout="listing" />
+          ) : !catalog.entries.length && !filters.q ? (
+            <div className="rounded-lg border p-8 text-center"><h2 className="text-lg font-semibold">No public prompts yet</h2><p className="mt-2 text-sm text-muted-foreground">Prompts published on this installation will appear here. Private drafts stay in your account.</p></div>
           ) : (
             <PromptList prompts={[]} currentPage={1} totalPages={1} />
           )}
@@ -319,7 +324,7 @@ export function Detail({ p }: { p: Row }) {
           shareTitle={p.title}
         />
       ) : (
-        <p role="status">{strings.loadingBody}</p>
+        <Pending/>
       )}
     </article>
   );

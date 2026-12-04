@@ -40,7 +40,18 @@ button:not(:disabled),
 a[href] {
   cursor: pointer;
 }
+#root > .prompt-loading {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.page-placeholder {
+  width: 100%;
+  min-height: calc(100vh - 3rem);
+  min-height: calc(100dvh - 3rem);
+}
 @media (prefers-reduced-motion: reduce) {
+  .prompt-loading [data-slot="skeleton"],
   .animate-gradient-text {
     animation: none;
   }

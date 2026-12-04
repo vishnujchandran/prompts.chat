@@ -1,6 +1,8 @@
-import {admitted,gate,protectedFile,protectedWeb} from './organization.js';
-import {published} from './publication.js';
+import {mayReadLegacy,welcome,protectedFile,protectedWeb} from './organization.js';
+import {published,canReadPublication} from './publication.js';
+import {botAuthoring} from './bot-authoring.js';
 import {subscriptions} from './subscriptions.js';
+import {textChanges} from './text-changes.js';
 import {privatePrompts} from './private-prompts.js';
 // Holm v1: projected identity and private bookmarks; storage is never keyed by client identity.
 const headers = {'Cache-Control':'private, no-store', Vary:'Cookie, Authorization','X-Content-Type-Options':'nosniff'};
@@ -20,16 +22,13 @@ function returnPath(value) {
 export default {
   async fetch(req, env) {
     const h=env.holm, url=new URL(req.url), path=url.pathname;
-    const member=h.auth.getMember();
-    if(!admitted(h,member)){
-      const back=returnPath(path==='/login'||path==='/register' ? url.searchParams.get('return') : path+url.search);
-      const login=!member&&['GET','HEAD'].includes(req.method)&&!path.startsWith('/api/') ? localPath(h.auth.getLoginURL(back),url.origin,'/auth/login'):null;
-      if(login&&(path==='/login'||path==='/register'))return new Response(null,{status:302,headers:{...headers,Location:login}});
-      return gate(req,url,h,member,login);
-    }
-    if(path==='/api/access'&&req.method==='GET')return json({approved:true,memberId:member.id});
+    const member=h.auth.isLoggedIn()?h.auth.getMember():null;
+    if(!member&&path==='/'&&['GET','HEAD'].includes(req.method))return welcome(req,url,h);
+    if(path==='/api/access'&&req.method==='GET')return json({approved:!!member,memberId:member?.id??null});
     if(['GET','HEAD'].includes(req.method)){
       const redirect=to=>new Response(null,{status:302,headers:{...headers,Location:to}});
+      if(!member&&/^\/prompts\/pub[a-f0-9]{32}\/changes\/new\/?$/.test(path))return redirect('/login?return='+encodeURIComponent(path));
+      if(!member&&/^\/bots\/(?:teams\/)?new\/?$/.test(path))return redirect('/login?return='+encodeURIComponent(path));
       if(path==='/support')return redirect('/');
       if(path==='/docs'||path==='/docs/guide')return redirect('/docs/self-hosting');
       if(path==='/login'||path==='/register'){
@@ -49,8 +48,10 @@ export default {
       const m=h.auth.getMember(), back=returnPath(url.searchParams.get('return'));
       return json(m?{member:{id:m.id,name:m.name||'Member',picture:localPath(m.picture,url.origin)},account:localPath(h.auth.getAccountURL(back),url.origin,'/auth/account'),logout:localPath(h.auth.getLogoutURL(),url.origin,'/auth/logout')}:{member:null,login:localPath(h.auth.getLoginURL(back),url.origin,'/auth/login')});
     }
-    if(path==='/api/published'||path.startsWith('/api/published/'))return published(req,h,path);
+    if(path==='/api/bots'||path.startsWith('/api/bots/'))return botAuthoring(req,h,path);
+    if(path==='/api/published'||path.startsWith('/api/published/'))return published(req,h,path,mayReadLegacy(h,member));
     if(path==='/api/me/subscriptions'||path.startsWith('/api/categories/'))return subscriptions(req,h,path);
+    if(/^\/api\/prompts\/pub[a-f0-9]{32}\/changes(?:\/|$)/.test(path))return textChanges(req,h,path);
     if(path==='/api/me/prompts'||path==='/api/prompts'||path.startsWith('/api/prompts/'))return privatePrompts(req,h);
     if(path==='/api/media-generate'&&req.method==='GET')return json({imageModels:[],videoModels:[],audioModels:[]});
     if(path!=='/api/collection')return json({error:'Not found'},404);
@@ -76,7 +77,7 @@ export default {
       try{id=JSON.parse(new TextDecoder().decode(bytes)).promptId;}catch{return json({error:'Invalid JSON'},400);}
     }
     if(typeof id!=='string'|| !/^(?:[a-f0-9]{24}|pub[a-f0-9]{32})$/.test(id))return json({error:'Invalid prompt'},400);
-    if(req.method==='POST' && !(id.startsWith('pub')?h.app.ds.findOne('published_index',{key:id}):h.private.read('catalog-ids.txt').includes('\n'+id+'\n')))return json({error:'Unknown prompt'},404);
+    if(req.method==='POST' && !(id.startsWith('pub')?canReadPublication(h,id,mayReadLegacy(h,member)):h.private.read('catalog-ids.txt').includes('\n'+id+'\n')))return json({error:'Unknown prompt'},404);
     return json(ds.transaction(tx=>{
       const existing=tx.findOne(collection,{promptId:id});
       if(req.method==='POST'&&!existing)tx.insert(collection,{promptId:id});

@@ -30,9 +30,7 @@ class Roster:
 
 roster=None
 def approve_dev(ctx,page,origin,app):
-    global roster
-    if roster is None:roster=Roster(origin,app)
-    roster.approve(ctx,origin);page.reload()
+    assert ctx.request.get(origin+'/api/session').json()['member']['id']  # no operator approval required
 
 def login(ctx,origin,app,label):
     p=ctx.new_page();p.goto(origin+'/auth/dev/login?redirect=/&app='+quote(app));p.locator('[name=first_name]').fill('Org');p.locator('[name=last_name]').fill(label);p.locator('[name=email]').fill(secrets.token_hex(8)+'@example.test');p.locator('button[type=submit]').click();p.wait_for_url(origin+'/');return p

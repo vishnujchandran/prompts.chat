@@ -1,4 +1,8 @@
 import {buildWelcome} from './welcome-build.mjs';
+import {installDisplayViews} from './display-views.mjs';
+import {installReviewViews} from './review-views.mjs';
+import {installListingViews} from './listing-views.mjs';
+import {installTeamViews} from './team-views.mjs';
 import {installTaxonomyViews} from './taxonomy-views.mjs';
 import {privateForm} from './private-form.mjs';
 import { build } from "esbuild";
@@ -11,6 +15,7 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url)),
   root = path.dirname(here),
   out = process.argv[2];
+const community=process.argv.includes('--include-community-catalog');
 if (!out) throw Error("Expected temporary web output directory");
 const bridges = "ui/bridges.tsx",
   home = "ui/home.tsx";
@@ -48,26 +53,50 @@ const map = new Map(
     "@/../public/deepwiki.svg": "asset",
   })
 );
+await build({absWorkingDir:here,entryPoints:['bot-validation.ts'],outfile:path.resolve(out,'../api/bot-validation.js'),bundle:true,minify:true,platform:'browser',format:'esm',target:'es2022',nodePaths:[path.join(here,'node_modules')]});
+const dictionaries=JSON.parse(await fs.readFile(path.resolve(out,'../dictionaries.json'),'utf8'));
 const bundle = await build({
   metafile: true,
   absWorkingDir: here,
   entryPoints: ["ui/main.tsx"],
-  outfile: path.resolve(out, "app.js"),
+  outdir: path.resolve(out),
+  entryNames: 'assets/app-[hash]', chunkNames: 'assets/[name]-[hash]', format:'esm', splitting:true,
   bundle: true,
   minify: true,
   jsx: "automatic",
   platform: "browser",
   target: "es2022",
   nodePaths: [path.join(here, "node_modules")],
-  define: { "process.env.NODE_ENV": '"production"' },
+  define: { __PUBLIC_DICTIONARIES__:JSON.stringify(dictionaries), __COMMUNITY_CATALOG__: JSON.stringify(community), "process.env.NODE_ENV": '"production"' },
   plugins: [
     {
       name: "holm-guest",
       setup(b) {
+        b.onLoad({filter:/\/promptmasters\/promptmasters-content\.tsx$/},async ({path:file})=>{
+          const source=await fs.readFile(file,'utf8'), marker='    fetchLeaderboards();\n  }, []);';
+          if(source.split(marker).length!==2)throw Error('Review upstream leaderboard loading path');
+          return {contents:'import {PagePending} from "holm-page-placeholder";\n'+source.replace(marker,marker+'\n  if(loading)return <PagePending rows/>;'),loader:'tsx',resolveDir:path.dirname(file)};
+        });
+        b.onResolve({filter:/^holm-page-placeholder$/},()=>({path:path.join(here,'ui/page-placeholder.tsx')}));
+        b.onLoad({filter:/\/(bot-form|bot-team-form)\.tsx$/},async ({path:file})=>{
+          const team=file.endsWith('bot-team-form.tsx'),source=await fs.readFile(file,'utf8'),marker='const router = useRouter();';
+          if(source.split(marker).length!==2)throw Error('Review upstream bot form transport');
+          const setup=`${marker}\nconst [createKey]=useState(()=>crypto.randomUUID());const write=(url,init)=>authoringWrite(url,init,createKey,${team?'team':'initialData'}?.revision);`;
+          let adapted=source.replace(marker,setup).replaceAll('await fetch(','await write(');
+          if(!team){const visibility='<Switch checked={field.value} onCheckedChange={field.onChange} />';if(!adapted.includes(visibility))throw Error('Review bot visibility switch');adapted=adapted.replace(visibility,'<Switch disabled={mode==="edit"} checked={field.value} onCheckedChange={field.onChange} />');}
+          return {contents:'import {authoringWrite} from "holm-authoring-io";\n'+adapted,loader:'tsx',resolveDir:path.dirname(file)};
+        });
+        b.onResolve({filter:/^holm-authoring-io$/},()=>({path:path.join(here,'ui/authoring-io.ts')}));
+        b.onResolve({filter:/^@monaco-editor\/react$/},a=>a.importer.endsWith('/hf-data-studio-dropdown.tsx')?{path:path.join(here,'ui/query-editor.tsx')}:undefined);
+        b.onResolve({filter:/^@\/data\/sql-examples\.json$/},()=>({path:path.join(root,'src/data/sql-examples.json')}));
+        installDisplayViews(b,root);
+        installReviewViews(b,root,here);
+        installListingViews(b,root,here);
+        installTeamViews(b,root,here);
         installTaxonomyViews(b,root,here);
         b.onLoad({filter:/\/components\/prompts\/prompt-form\.tsx$/}, async ({path:file})=>({contents:privateForm(await fs.readFile(file,'utf8')),loader:'tsx',resolveDir:path.dirname(file)}));
         b.onResolve({filter:/^holm-private-io$/},()=>({path:path.join(here,'ui/private-io.ts')}));
-        b.onLoad({filter:/\/layout\/create-menu\.tsx$/},async ({path:file})=>({contents:(await fs.readFile(file,'utf8')).replace('CREATE_ITEMS.map','CREATE_ITEMS.filter(item=>item.key==="prompt").map'),loader:'tsx',resolveDir:path.dirname(file)}));
+        b.onLoad({filter:/\/layout\/create-menu\.tsx$/},async ({path:file})=>({contents:(await fs.readFile(file,'utf8')).replace('CREATE_ITEMS.map','CREATE_ITEMS.filter(item=>["prompt","bot","team"].includes(item.key)).map'),loader:'tsx',resolveDir:path.dirname(file)}));
         // Preserve both upstream menus (language, theme, member actions). Adapt only the identity controls.
         b.onLoad({filter:/\/components\/layout\/header\.tsx$/},async ({path:file})=>{
           let source=await fs.readFile(file,'utf8');
@@ -114,6 +143,16 @@ const bundle = await build({
     },
   ],
 });
+// Let the HTML parser discover static module dependencies alongside the entry.
+// Dynamic imports are intentionally not preloaded.
+if (process.env.HOLM_BUNDLE_REPORT) await fs.writeFile(process.env.HOLM_BUNDLE_REPORT, JSON.stringify(bundle.metafile));
+const outputs=bundle.metafile.outputs,entry=Object.keys(outputs).find(k=>outputs[k].entryPoint==='ui/main.tsx');
+if(!entry)throw Error('Missing app entry in build graph');
+const eager=new Set();
+function visit(k){for(const imp of outputs[k].imports){if(imp.kind!=='import-statement'||imp.external||eager.has(imp.path))continue;eager.add(imp.path);visit(imp.path);}}
+visit(entry);
+const urlPath=k=>path.relative(path.resolve(out),path.resolve(here,k));
+await fs.writeFile(path.resolve(out,'../modules.json'),JSON.stringify({entry:urlPath(entry),preload:[...eager].map(urlPath),modules:Object.keys(outputs).map(urlPath)}));
 // Ship local fonts and license text for bundled dependencies (including Radix and icons).
 const deps = new Set();
 for (const input of Object.keys(bundle.metafile.inputs)) {
@@ -158,10 +197,10 @@ const css =
     '@import "tailwindcss";',
     '@import "tailwindcss" source(none);'
   ) +
-  `\n@source "../src/app/page.tsx";\n@source "../src/app/docs/self-hosting";\n@source "../src/app/presentation";\n@source "../src/app/categories";\n@source "../src/app/tags";\n@source "../src/app/feed";\n@source "../src/app/how-to-write-effective-prompts";\n@source "../src/components";\n@source "./ui";\n` +
+  `\n@source "../src/app/bots";\n@source "../src/app/skills/page.tsx";\n@source "../src/app/prompts/(list)/loading.tsx";\n@source "../src/app/prompts/[id]/loading.tsx";\n@source "../src/app/page.tsx";\n@source "../src/app/docs/self-hosting";\n@source "../src/app/presentation";\n@source "../src/app/categories";\n@source "../src/app/tags";\n@source "../src/app/feed";\n@source "../src/app/how-to-write-effective-prompts";\n@source "../src/components";\n@source "./ui";\n` +
   (await fs.readFile(path.join(here, "ui/local.css"), "utf8"));
 const result = await postcss([
   tailwind({ base: here, optimize: true }),
 ]).process(css, { from: path.join(here, "guest.css") });
 await fs.writeFile(path.join(out, "style.css"), result.css);
-await buildWelcome(here,out,srcCSS);
+await buildWelcome(here,out,srcCSS,community);

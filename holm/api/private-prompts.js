@@ -37,7 +37,7 @@ export async function privatePrompts(req,h){
   const bytes=await req.arrayBuffer();if(bytes.byteLength>65536)return fail('too_large',413);
   let data;try{data=fields(JSON.parse(new TextDecoder().decode(bytes)))}catch{return fail('invalid_input',400)}
   if(!data)return fail('invalid_private_text_prompt',400);
-  if(!data.isPrivate && req.headers.get('X-Publish')!=='public')return fail('explicit_publication_required',400);
+  if(!data.isPrivate && req.headers.get('X-Publish')!=='web')return fail('explicit_publication_required',400);
   const id=key||req.headers.get('Idempotency-Key'),expected=Number(req.headers.get('If-Match'));
   if(!keyRe.test(id||''))return fail('missing_create_key',400);
   if(!create&&!(Number.isSafeInteger(expected)&&expected>0))return fail('expected_revision_required',428);
@@ -65,7 +65,8 @@ export async function privatePrompts(req,h){
       return {status:409,data:{error:'stale_revision'}};
     }
     const changed=!old||data.content!==old.content,version=(old?.version||0)+(changed?1:0),revision=(old?.revision||0)+1;
-    const doc={...data,key:id,version,revision,updatedAt:now,releaseKey:old?.releaseKey||freshKey};
+    const audience=old?.releaseKey?(old.audience||'legacy'):(!data.isPrivate?'web':null);
+    const doc={...data,audience,key:id,version,revision,updatedAt:now,releaseKey:old?.releaseKey||freshKey};
     if(create)tx.insert(docs,{...doc,createdAt:now});else tx.update(docs,{id:old.id},{$set:doc});
     if(changed)tx.insert(history,{key:id,version,content:data.content,createdAt:now,changeNote:create?'Initial version':'Content updated'});
     return {status:200,doc};

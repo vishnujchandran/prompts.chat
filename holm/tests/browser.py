@@ -50,16 +50,17 @@ def run(browser,origin,app):
         category=p.locator('aside').get_by_role('combobox').filter(visible=True).nth(1);category.click();p.get_by_role('option',name=re.compile('^Coding')).first.click();expect(p).to_have_url(re.compile('category='));category.click();p.get_by_role('option',name='All',exact=True).click();expect(p.get_by_text(count_text)).to_be_visible()
         # Legacy v1 shares must still land on the new detail route.
         data=json.loads((here/'dist/package/api/delivery/data/catalog.json').read_bytes());legacy=next(x['id'] for x in data['entries'] if x['title']=='Linux Terminal');p.goto(origin+'/#p='+legacy);expect(p.locator('h1')).to_have_text('Linux Terminal')
-        for route, label in [('/bots/teams','Teams'),('/bots','Bots'),('/skills','Skills'),('/promptmasters','Promptmasters')]:
+        for route, label in [('/bots/teams','Bot Teams'),('/bots','Bots'),('/skills','Agent Skills'),('/promptmasters','Promptmasters')]:
             p.goto(origin+'/');expect(p.locator('h1')).to_have_text('Prompt Library')
             if width<600:p.get_by_role('button',name='Toggle menu').click()
             link=p.locator(f'a[href="{route}"]').filter(visible=True).first
             expect(link).to_be_visible();link.click();expect(p).to_have_url(origin+route);expect(p.locator('h1')).to_have_text(label)
             if route=='/promptmasters':
                 p.get_by_role('tab',name='This Week').click();expect(p.get_by_role('tabpanel').locator('a').first).to_be_visible()
+            elif route=='/skills':
+                p.goto(origin+'/skills?q=no-match-5125x');expect(p.get_by_text('No prompts found',exact=True)).to_be_visible();p.goto(origin+route);expect(p.locator('main a[href^="/prompts/"]').first).to_be_visible();shot(label)
             else:
-                search=p.get_by_role('searchbox');search.fill('no-match-5125x');expect(p.get_by_text('No results.',exact=True)).to_be_visible();search.fill('');shot(label)
-                first=p.locator('main a').first;expected=first.get_attribute('href');first.click();expect(p).to_have_url(origin+expected);p.reload();expect(p.locator('main h1')).to_be_visible();p.go_back();expect(p.locator('h1')).to_have_text(label)
+                search=p.locator('aside input[placeholder]').filter(visible=True).first;search.fill('no-match-5125x');expect(p).to_have_url(re.compile('q=no-match-5125x'));expect(p.get_by_text('No teams match your search.' if route.endswith('/teams') else 'No bots for this platform yet.',exact=True)).to_be_visible();p.goto(origin+route);shot(label)
         p.goto(origin+'/workflows');expect(p.get_by_text('This page is missing or not yet available on this Holm instance.')).to_be_visible()
         assert len(ctx.pages)==1
         assert not errors,errors;assert not outside,outside;ctx.close();print(f'PASS {width}px: upstream homepage → filtered list → reloadable detail → exact copy, variables, reset, category filters, legacy links; no external requests')

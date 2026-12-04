@@ -27,9 +27,10 @@ with sync_playwright() as w:
                 trigger=avatar.bounding_box();panel=signin.locator('..').bounding_box();assert abs(panel['x']+panel['width']-trigger['x']-trigger['width'])<=1 and 0<=panel['y']-(trigger['y']+trigger['height'])<=12,(trigger,panel)
                 p.keyboard.press('Escape');expect(signin).not_to_be_visible();expect(avatar).to_be_focused()
                 avatar.click();expect(signin).to_be_visible();h.click();expect(signin).not_to_be_visible()
-                assert p.locator('script,iframe').count()==0 and all(not s.startswith(('/api/','/data/','/i18n/')) for s in requests);assert not p.evaluate('document.documentElement.scrollWidth>innerWidth');btn.click();p.wait_for_url('**/auth/login?**');assert parse_qs(urlsplit(p.url).query)['redirect']==['/prompts'];
+                assert p.locator('script,iframe').count()==0 and all(not s.startswith(('/api/','/data/','/i18n/')) for s in requests);assert not p.evaluate('document.documentElement.scrollWidth>innerWidth');btn.click();p.wait_for_url('**/prompts');expect(p.locator('h1')).to_have_text('Prompts')
                 for path in ['/prompts','/index.html','/app.js','/data/catalog.json','/api/published']:
-                    assert c.request.get(origin+path).status==401,path
+                    assert c.request.get(origin+path).status==200,path
+                assert c.request.get(origin+'/api/collection').status==401
             c.close()
         # The vertical position changes deliberately: this signed-out hero has no catalog below it.
         print(width, 'upstream vs Holm (heading, browse link):',json.dumps(measured))

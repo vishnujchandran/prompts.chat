@@ -5,6 +5,7 @@ import Tags from 'holm-view/Tags';
 import Category from 'holm-view/Category';
 import Tag from 'holm-view/Tag';
 import Feed from 'holm-view/Feed';
+import {PagePending} from './page-placeholder';
 import {identity,sessionData} from './identity';
 import {privateRead} from './private-io';
 import {cardData,full,useCatalog,type Catalog} from './library';
@@ -21,6 +22,7 @@ async function search(rows,catalog,q){
 }
 async function model(path:string,catalog:Catalog){
  const [section,slug]=path.slice(1).split('/'),isCategory=section==='categories',cats=new Map(),labels=new Map();
+ for(const c of catalog.categories||[])cats.set(c.id,{...c,children:[],promptCount:0});
  for(const row of catalog.entries){
    if(row.category){const c=row.category,prev=cats.get(c.id)||{...c,children:[],promptCount:0};prev.promptCount++;cats.set(c.id,prev)}
    for(const tag of row.tags||[]){const prev=labels.get(tag.id)||{...tag,_count:{prompts:0}};prev._count.prompts++;labels.set(tag.id,prev)}
@@ -53,6 +55,6 @@ export function TaxonomyPage({path}:{path:string}){
  useEffect(()=>{const count=(event:CustomEvent)=>setData(v=>v?.category?.id===event.detail.id?{...v,category:{...v.category,_count:{...v.category._count,subscribers:event.detail.count}}}:v);window.addEventListener('category-count',count);return()=>window.removeEventListener('category-count',count)},[]);
  if(needsLogin)return <section className="container py-6"><h1>Sign in required</h1>{identity?.login&&<a href={identity.login}>Sign in</a>}</section>;
  if(error)return <section className="container py-6" role="alert"><h1>{error}</h1><button onClick={()=>retry(i=>i+1)}>Retry</button></section>;
- if(!data)return <p className="container py-6" role="status">Loading…</p>;
+ if(!data)return <PagePending/>;
  const {View,...props}=data;return <View {...props} t={t} tSeo={tSeo} tPrompts={tPrompts} tBots={tBots}/>;
 }

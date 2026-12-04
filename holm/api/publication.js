@@ -8,39 +8,61 @@ const json=(data,status=200)=>Response.json(data,{status,headers});
 const put=(tx,table,row,data)=>row?tx.update(table,{id:row.id},{$set:data}):tx.insert(table,data);
 export function applyVisibility(ds, member, draftKey, doc){
   if(!doc.releaseKey)return {ok:true};
-  const key=doc.releaseKey;
-  return ds.transaction(tx=>{
+  return ds.transaction(tx=>projectVisibility(tx,member,draftKey,doc));
+}
+// Called inside an existing shared-realm transaction when completing a review.
+export function projectVisibility(tx,member,draftKey,doc){
+    const key=doc.releaseKey;
     const fence=tx.findOne(fences,{key});
     if(fence && (fence.owner!==member.id || fence.draftKey!==draftKey || fence.revision>doc.revision))return {error:'superseded',status:409};
     const row=tx.findOne(index,{key}),body=tx.findOne(bodies,{key});
     if(doc.isPrivate){
-      if(row)tx.delete(index,{id:row.id});
+      if(row){
+        // Both review tables are scoped to this live publication. Removing them
+        // in the withdrawal transaction also invalidates links after re-publication.
+        for(const change of tx.find('text_changes',{pub:key},{limit:16})){
+          tx.delete('text_change_bodies',{change:change.change});
+          tx.delete('text_changes',{id:change.id});
+        }
+        tx.delete(index,{id:row.id});
+      }
       if(body)tx.delete(bodies,{id:body.id});
     }else{
       // Equal-revision fence with no row = withdrawn. A delayed release must not reopen it.
       if(fence?.revision===doc.revision)return row?{ok:true}:{error:'superseded',status:409};
       if(!row && tx.count(index,{})>=LIMIT)return {error:'publication_limit',status:409};
-      const metadata={key,title:doc.title,description:doc.description,excerpt:doc.content.replace(/\s+/g,' ').slice(0,140),author:member.name||'Member',categoryId:doc.categoryId,tagIds:doc.tagIds,date:row?.date||new Date().toISOString()};
+      const metadata={audience:doc.audience==='web'?'web':'legacy',key,title:doc.title,description:doc.description,excerpt:doc.content.replace(/\s+/g,' ').slice(0,140),author:member.name||'Member',categoryId:doc.categoryId,tagIds:doc.tagIds,date:row?.date||new Date().toISOString()};
       put(tx,index,row,metadata);put(tx,bodies,body,{key,content:doc.content});
     }
     put(tx,fences,fence,{key,owner:member.id,draftKey,revision:doc.revision});
     return {ok:true};
-  });
 }
 function publicRow(row){const {key,title,description,excerpt,author,categoryId,tagIds,date}=row;return {id:key,title,description,excerpt,author,categoryId,tagIds,date,slug:'',type:'TEXT'};}
-export function published(req,h,path){
+export function canReadPublication(h,key,legacy){
+  const row=h.app.ds.findOne(index,{key});
+  if(!row)return false;
+  if(row.audience==='web'||legacy)return true;
+  const m=h.auth.getMember();return !!(m&&h.auth.isLoggedIn()&&h.app.ds.findOne(fences,{key,owner:m.id}));
+}
+export function published(req,h,path,legacy=false){
   if(req.method!=='GET')return json({error:'method_not_allowed'},405);
   const ds=h.app.ds;
   if(path==='/api/published'){
     const page=Number(new URL(req.url).searchParams.get('page')||1);
     if(!Number.isInteger(page)||page<1||page>LIMIT/PAGE)return json({error:'bad_page'},400);
-    const rows=ds.find(index,{}, {limit:PAGE+1,offset:(page-1)*PAGE,order:'desc'});
+    const rows=ds.find(index,legacy?{}:{audience:'web'}, {limit:PAGE+1,offset:(page-1)*PAGE,order:'desc'});
     return json({rows:rows.slice(0,PAGE).map(publicRow),more:rows.length>PAGE && page<LIMIT/PAGE});
   }
   const key=path.match(/^\/api\/published\/(pub[a-f0-9]{32})$/)?.[1];
   if(!key)return json({error:'not_found'},404);
-  const row=ds.findOne(index,{key}), body=row&&ds.findOne(bodies,{key});
-  if(!body)return json({error:'not_found'},404);
-  const m=h.auth.getMember(),own=m&&ds.findOne(fences,{key,owner:m.id});
-  return json({...publicRow(row),content:body.content,...(own?{editKey:own.draftKey}:{})});
+  // A proposal must bind to the same revision as the title and body Bob saw.
+  const result=ds.transaction(tx=>{
+    const row=tx.findOne(index,{key}),fence=row&&tx.findOne(fences,{key});
+    if(!row||!fence)return null;
+    const m=h.auth.getMember(),own=!!m&&m.id===fence.owner;
+    if(row.audience!=='web'&&!legacy&&!own)return null;
+    const body=tx.findOne(bodies,{key});if(!body)return null;
+    return {...publicRow(row),content:body.content,...(row.audience==='web'?{reviewRevision:fence.revision}:{}),...(own?{editKey:fence.draftKey}:{})};
+  });
+  return result?json(result):json({error:'not_found'},404);
 }
