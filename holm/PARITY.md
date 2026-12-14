@@ -46,11 +46,11 @@ Guests can browse this installation’s public library. The default build starts
 | `/classifiers/chains/[slug]` | Open | Chain visualization, scenario selection and step navigation. |
 | `/workflows` | Open | Root prompts and real flow connections. A plain list of prompts is not a workflow port. |
 | `/promptmasters` | Partial | Period picker and sorting. Empty by default; seeded mode shows attributed snapshot totals. No live votes or rankings from this node. |
-| `/settings` | Open | Profile/preferences; API keys and revocation if enabled. Holm Account does not replace in-app settings. |
+| `/settings` | Adapted | Holm-specific settings surface explains Holm account management, local member data, absence of hosted API keys/MCP/notifications and links to local prompts/account notices. Build/validation checked; not a full upstream settings port. |
 | `/admin` | Open | Moderation/admin operations with independent server-side roles. Do not infer rights from UI. |
 | `/how-to-write-effective-prompts` | Tested | Original guide, expandable sections, local clipboard and language selector. External book purchase remains outbound. |
 | `/docs/self-hosting` | Adapted | Original documentation of the Next/Postgres distribution. For this adapter's commands use `holm/README.md`. |
-| `/docs/api` | Open | Must accurately distinguish implemented local endpoints from unavailable ones. |
+| `/docs/api` | Adapted | Holm-specific API page documents implemented same-origin endpoints, Holm-session auth, storage boundaries and explicitly unavailable hosted prompts.chat/MCP/API-key/provider/admin surfaces. Build/validation checked; live browser visual pass still pending. |
 | `/presentation` | Tested | Original slide deck, buttons and keyboard navigation. |
 | `/embed` | Open | Query-configured preview, safe embed policy and working interactive controls. |
 | `/developers` | Open | Local tokenizer, builder and embed designer; editor assets/CSP need review. Enhancer is provider-dependent. |
@@ -59,8 +59,8 @@ Guests can browse this installation’s public library. The default build starts
 | `/kids` | Open | Not in the clone header; direct route is a separate learning app. |
 | `/kids/map` | Open | Local learning progress, settings and unlocked levels. |
 | `/kids/level/[slug]` | Open | Play lessons, validate answers, persist progress and return to map. |
-| `/privacy` | Open | Verify legal/data-handling claims against actual Holm behavior before serving. |
-| `/terms` | Open | Review operator-specific terms, not a silent copy of hosted service obligations. |
+| `/privacy` | Adapted | Holm-specific implementation notice covers node-local storage, Holm identity, visibility boundaries and operator responsibility without copying hosted-service claims. Build/validation checked; operator legal review still required. |
+| `/terms` | Adapted | Holm-specific installation terms page distinguishes this self-hosted adapter from the hosted service, summarizes license/content boundaries and unsupported service features. Build/validation checked; operator legal review still required. |
 | `/about` | Config-dependent | Pinned source checks static clone config; wizard vs runtime override can differ. Not ported. |
 | `/brand` | Config-dependent | Clone mode hides brand assets; Holm currently shows generic unavailable, not a native 404. |
 | `/support` | Adapted | Clone-mode redirect to `/`; no form sending mail or opening upstream issues. |

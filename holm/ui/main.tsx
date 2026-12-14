@@ -7,6 +7,9 @@ import { Footer } from "@/components/layout/footer";
 import { Library, Listing, Detail, detailURL } from "./library";
 import {SkillsIndex} from './listing-pages';
 import {PagePending} from './page-placeholder';
+import {HolmApiDocs} from './api-docs';
+import {HolmPrivacyPage, HolmTermsPage} from './legal-pages';
+import {HolmSettingsPage} from './settings-page';
 const LocalBotPage=React.lazy(()=>import('./editor-routes').then(m=>({default:m.LocalBotPage})));
 const PrivatePage=React.lazy(()=>import('./editor-routes').then(m=>({default:m.PrivatePage})));
 const ReviewPage=React.lazy(()=>import('./editor-routes').then(m=>({default:m.ReviewPage})));
@@ -90,6 +93,10 @@ async function main() {
     }
   } else if(path==='/feed'||/^\/(categories|tags)(?:\/[^/]+)?$/.test(path))page=<TaxonomyPage path={path}/>;
   else if(path==='/docs/self-hosting')page=await (await import('./reference-routes')).SelfHosting();
+  else if(path==='/docs/api')page=<HolmApiDocs/>;
+  else if(path==='/privacy')page=<HolmPrivacyPage/>;
+  else if(path==='/terms')page=<HolmTermsPage/>;
+  else if(path==='/settings')page=<HolmSettingsPage/>;
   else if(path==='/presentation')page=<Presentation/>;
   else if(path==='/how-to-write-effective-prompts')page=await (await import('./reference-routes')).Guide();
   else if(path==='/skills')page=<SkillsIndex/>;
