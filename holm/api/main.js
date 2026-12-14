@@ -4,6 +4,35 @@ import {botAuthoring} from './bot-authoring.js';
 import {subscriptions} from './subscriptions.js';
 import {textChanges} from './text-changes.js';
 import {privatePrompts} from './private-prompts.js';
+export {searchPrompts,getPrompt,searchBots,getBot} from './mcp-ops.js';
+
+export const contract = {operations:{
+  "search.prompts": {
+    summary: "Search public prompts on this Holm-hosted prompt library",
+    auth: "public", risk: "read", handler: "searchPrompts",
+    input: {type:"object", properties:{query:{type:"string", maxLength:120}, limit:{type:"integer", minimum:1, maximum:25}}, additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "get.prompt": {
+    summary: "Get a public prompt by id from this Holm-hosted prompt library",
+    auth: "public", risk: "read", handler: "getPrompt",
+    input: {type:"object", properties:{id:{type:"string", pattern:"^pub[a-f0-9]{32}$"}}, required:["id"], additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "search.bots": {
+    summary: "Search public local bots on this Holm-hosted prompt library",
+    auth: "public", risk: "read", handler: "searchBots",
+    input: {type:"object", properties:{query:{type:"string", maxLength:120}, limit:{type:"integer", minimum:1, maximum:25}}, additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "get.bot": {
+    summary: "Get a public local bot by id from this Holm-hosted prompt library",
+    auth: "public", risk: "read", handler: "getBot",
+    input: {type:"object", properties:{id:{type:"string", pattern:"^bot[a-f0-9]{32}$"}}, required:["id"], additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  }
+}};
+
 // Holm v1: projected identity and private bookmarks; storage is never keyed by client identity.
 const headers = {'Cache-Control':'private, no-store', Vary:'Cookie, Authorization','X-Content-Type-Options':'nosniff'};
 const json = (data,status=200)=>Response.json(data,{status,headers});

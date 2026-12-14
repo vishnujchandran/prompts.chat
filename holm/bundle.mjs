@@ -53,7 +53,6 @@ const map = new Map(
     "@/../public/deepwiki.svg": "asset",
   })
 );
-await build({absWorkingDir:here,entryPoints:['bot-validation.ts'],outfile:path.resolve(out,'../api/bot-validation.js'),bundle:true,minify:true,platform:'browser',format:'esm',target:'es2022',nodePaths:[path.join(here,'node_modules')]});
 const dictionaries=JSON.parse(await fs.readFile(path.resolve(out,'../dictionaries.json'),'utf8'));
 const bundle = await build({
   metafile: true,

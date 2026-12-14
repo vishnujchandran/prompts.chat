@@ -16,7 +16,7 @@ const endpoints = [
 ];
 
 const unavailable = [
-  '/api/mcp and hosted prompts.chat MCP tools',
+  '/api/mcp hosted prompts.chat endpoint and API-key authenticated hosted MCP tools',
   '/api/improve-prompt and AI prompt enhancement',
   '/api/user/api-key and API-key management',
   '/api/upload and remote media generation',
@@ -40,7 +40,7 @@ export function HolmApiDocs() {
       <Badge ok>Holm adapter API</Badge>
       <h1 className="text-3xl font-bold tracking-tight">API Documentation</h1>
       <p className="max-w-3xl text-muted-foreground">
-        This page documents the API surface implemented by this self-hosted Holm package. It is not the hosted prompts.chat API: Holm sign-in, app storage and same-origin browser requests replace API keys, PostgreSQL and the hosted MCP server.
+        This page documents the API surface implemented by this self-hosted Holm package. It is not the hosted prompts.chat API: Holm sign-in, app storage and same-origin browser requests replace API keys and PostgreSQL. Read-only MCP tools are exposed through Holm's native MCP endpoint.
       </p>
     </div>
 
@@ -53,7 +53,7 @@ export function HolmApiDocs() {
       <div className="rounded-lg border p-4">
         <KeyRound className="mb-3 h-5 w-5 text-primary" aria-hidden="true"/>
         <h2 className="font-semibold">Authentication</h2>
-        <p className="mt-2 text-sm text-muted-foreground">Use Holm browser sessions on this app domain. There is no <Code>pchat_</Code> API key surface in this adapter.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Use Holm browser sessions on this app domain for member web actions. Public MCP read tools need no <Code>pchat_</Code> API key.</p>
       </div>
       <div className="rounded-lg border p-4">
         <LockKeyhole className="mb-3 h-5 w-5 text-primary" aria-hidden="true"/>
@@ -89,6 +89,21 @@ export function HolmApiDocs() {
           </tbody>
         </table>
       </div>
+    </section>
+
+    <section className="mb-10 rounded-lg border p-5">
+      <div className="mb-3 flex items-center gap-2">
+        <Terminal className="h-5 w-5 text-primary" aria-hidden="true"/>
+        <h2 className="text-lg font-semibold">Holm MCP endpoint</h2>
+      </div>
+      <p className="mb-3 text-sm text-muted-foreground">Connect MCP clients to Holm's reserved endpoint on this exact app domain. The current adapter exposes read-only public tools: <Code>search_prompts</Code>, <Code>get_prompt</Code>, <Code>search_bots</Code> and <Code>get_bot</Code>.</p>
+      <pre className="overflow-x-auto rounded-md bg-muted p-4 text-xs"><code>{`{
+  "mcpServers": {
+    "prompt-library": {
+      "url": "${base}/_holm/mcp"
+    }
+  }
+}`}</code></pre>
     </section>
 
     <section className="mb-10 grid gap-6 md:grid-cols-[1fr_1fr]">
