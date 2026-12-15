@@ -46,11 +46,11 @@ Guests can browse this installation’s public library. The default build starts
 | `/classifiers/chains/[slug]` | Open | Chain visualization, scenario selection and step navigation. |
 | `/workflows` | Open | Root prompts and real flow connections. A plain list of prompts is not a workflow port. |
 | `/promptmasters` | Partial | Period picker and sorting. Empty by default; seeded mode shows attributed snapshot totals. No live votes or rankings from this node. |
-| `/settings` | Adapted | Holm-specific settings surface explains Holm account management, local member data, absence of hosted API keys/notifications, and the native read-only `/_holm/mcp` endpoint. Build/validation checked; not a full upstream settings port. |
+| `/settings` | Adapted | Holm-specific settings surface explains Holm account management, local member data, absence of hosted API keys/notifications, and the native `/_holm/mcp` endpoint for public discovery plus signed-in prompt workflows. Build/validation checked; not a full upstream settings port. |
 | `/admin` | Open | Moderation/admin operations with independent server-side roles. Do not infer rights from UI. |
 | `/how-to-write-effective-prompts` | Tested | Original guide, expandable sections, local clipboard and language selector. External book purchase remains outbound. |
 | `/docs/self-hosting` | Adapted | Original documentation of the Next/Postgres distribution. For this adapter's commands use `holm/README.md`. |
-| `/docs/api` | Adapted | Holm-specific API page documents implemented same-origin endpoints, Holm-session auth, storage boundaries, native `/_holm/mcp` read tools and explicitly unavailable hosted `/api/mcp`/API-key/provider/admin surfaces. Build/validation checked; live browser visual pass still pending. |
+| `/docs/api` | Adapted | Holm-specific API page documents implemented same-origin endpoints, Holm-session auth, storage boundaries, native `/_holm/mcp` tools and explicitly unavailable hosted `/api/mcp`/API-key/provider/admin surfaces. Build/validation checked; live browser visual pass still pending. |
 | `/presentation` | Tested | Original slide deck, buttons and keyboard navigation. |
 | `/embed` | Open | Query-configured preview, safe embed policy and working interactive controls. |
 | `/developers` | Open | Local tokenizer, builder and embed designer; editor assets/CSP need review. Enhancer is provider-dependent. |

@@ -36,7 +36,7 @@ export function HolmSettingsPage() {
         <p>Private drafts, version history, collection saves and subscriptions are scoped to your Holm member on this app. They are not synced to the hosted prompts.chat service.</p>
       </Row>
       <Row icon={KeyRound} title="API keys and MCP">
-        <p>The hosted <code className="rounded bg-muted px-1 py-0.5 text-xs">pchat_</code> API-key flow is not available here. Use same-origin browser actions documented on <a className="underline" href="/docs/api">the Holm API page</a>. Read-only public MCP tools are available at <code className="rounded bg-muted px-1 py-0.5 text-xs">/_holm/mcp</code>.</p>
+        <p>The hosted <code className="rounded bg-muted px-1 py-0.5 text-xs">pchat_</code> API-key flow is not available here. Use same-origin browser actions documented on <a className="underline" href="/docs/api">the Holm API page</a>. MCP tools for public search and your own prompt create/edit/delete/publish workflows are available at <code className="rounded bg-muted px-1 py-0.5 text-xs">/_holm/mcp</code>.</p>
       </Row>
       <Row icon={Palette} title="Appearance">
         <p>Theme preference is stored in this browser through the bundled upstream theme control. Organization branding is fixed at build/deploy time for this Holm package.</p>

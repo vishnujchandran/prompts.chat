@@ -28,7 +28,7 @@ See [the page-by-page parity ledger](PARITY.md) for working journeys, difference
 
 ## Release scope
 
-This build is a **self-hosted prompt library**, not the complete prompts.chat service. It supports browsing and copying the bundled catalog, variable substitution, collections, category subscriptions, and creating, editing, sharing and withdrawing TEXT prompts. Guests can read the bundled catalog and explicitly public releases. Collections, personal drafts and version history require the owning Holm session.
+This build is a **self-hosted prompt library**, not the complete prompts.chat service. It supports browsing and copying the bundled catalog, variable substitution, collections, category subscriptions, creating, editing, sharing and withdrawing TEXT prompts, and Holm-native MCP tools for public search plus signed-in prompt workflows. Guests can read the bundled catalog and explicitly public releases. Collections, personal drafts and version history require the owning Holm session.
 
 Not included: live votes, comments and rankings; change review for imported entries, bots and teams; full author profiles, settings and moderation; non-TEXT authoring; bot/team installation and skill-file editing; classifiers, chains and workflow graphs; developer/API tools and embeds; interactive book and kids lessons; operator-specific terms/privacy pages; and AI/provider integrations. Some directories and rankings are read-only snapshots. See [PARITY.md](PARITY.md) for individual routes and partial behaviors. The upstream Next.js deployment remains available for workflows outside this scope.
 
@@ -58,7 +58,7 @@ Created upstream by Fatih Kadir Akın and contributors. Upstream's [license spli
 
 ## Directory behavior
 
-Bots uses the upstream filter sidebar with public summary search, platform, category, tag and sort filters, and 24-item pagination. Agent Skills uses the upstream infinite list over optional seeded skills; local skill authoring is not yet supported. The HF Data Studio toolbar opens the **public upstream Hugging Face dataset**, not your Holm library. No network request to Hugging Face is needed to display the toolbar or edit SQL. Only clicking Open/Run opens an external URL; SQL you type in that query is included in the URL. The editor is a local textarea, not a CDN-hosted Monaco instance. MCP and AI-generated SQL are not enabled.
+Bots uses the upstream filter sidebar with public summary search, platform, category, tag and sort filters, and 24-item pagination. Agent Skills uses the upstream infinite list over optional seeded skills; local skill authoring is not yet supported. The HF Data Studio toolbar opens the **public upstream Hugging Face dataset**, not your Holm library. No network request to Hugging Face is needed to display the toolbar or edit SQL. Only clicking Open/Run opens an external URL; SQL you type in that query is included in the URL. The editor is a local textarea, not a CDN-hosted Monaco instance. AI-generated SQL is not enabled.
 
 ## Verification
 

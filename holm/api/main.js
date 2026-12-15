@@ -4,7 +4,7 @@ import {botAuthoring} from './bot-authoring.js';
 import {subscriptions} from './subscriptions.js';
 import {textChanges} from './text-changes.js';
 import {privatePrompts} from './private-prompts.js';
-export {searchPrompts,getPrompt,searchBots,getBot} from './mcp-ops.js';
+export {searchPrompts,getPrompt,searchBots,getBot,listMyPrompts,getMyPrompt,createPrompt,updatePrompt,deletePrompt,publishPrompt,withdrawPrompt} from './mcp-ops.js';
 
 export const contract = {operations:{
   "search.prompts": {
@@ -29,6 +29,48 @@ export const contract = {operations:{
     summary: "Get a public local bot by id from this Holm-hosted prompt library",
     auth: "public", risk: "read", handler: "getBot",
     input: {type:"object", properties:{id:{type:"string", pattern:"^bot[a-f0-9]{32}$"}}, required:["id"], additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "my.prompts.list": {
+    summary: "List prompts owned by your account on this Holm-hosted prompt library",
+    auth: "user", risk: "read", handler: "listMyPrompts",
+    input: {type:"object", properties:{limit:{type:"integer", minimum:1, maximum:50}}, additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "my.prompt.get": {
+    summary: "Get one prompt owned by your account on this Holm-hosted prompt library",
+    auth: "user", risk: "read", handler: "getMyPrompt",
+    input: {type:"object", properties:{id:{type:"string", pattern:"^pvt[a-f0-9]{32}$"}}, required:["id"], additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "prompt.create": {
+    summary: "Create a TEXT prompt in your account on this Holm-hosted prompt library",
+    auth: "user", risk: "write", idempotency: "required", handler: "createPrompt",
+    input: {type:"object", properties:{title:{type:"string", minLength:1, maxLength:200}, content:{type:"string", minLength:1, maxLength:32768}, description:{type:"string", maxLength:500}, publish:{type:"boolean"}}, required:["title","content"], additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "prompt.update": {
+    summary: "Update a prompt owned by your account on this Holm-hosted prompt library",
+    auth: "user", risk: "write", idempotency: "required", handler: "updatePrompt",
+    input: {type:"object", properties:{id:{type:"string", pattern:"^pvt[a-f0-9]{32}$"}, title:{type:"string", minLength:1, maxLength:200}, content:{type:"string", minLength:1, maxLength:32768}, description:{type:"string", maxLength:500}, expectedRevision:{type:"integer", minimum:1}}, required:["id"], additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "prompt.delete": {
+    summary: "Delete a prompt owned by your account and withdraw its public projection",
+    auth: "user", risk: "destructive", idempotency: "required", handler: "deletePrompt",
+    input: {type:"object", properties:{id:{type:"string", pattern:"^pvt[a-f0-9]{32}$"}}, required:["id"], additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "prompt.publish": {
+    summary: "Publish a prompt owned by your account to this Holm-hosted public library",
+    auth: "user", risk: "write", idempotency: "required", handler: "publishPrompt",
+    input: {type:"object", properties:{id:{type:"string", pattern:"^pvt[a-f0-9]{32}$"}, expectedRevision:{type:"integer", minimum:1}}, required:["id"], additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "prompt.withdraw": {
+    summary: "Withdraw a public prompt owned by your account from this Holm-hosted public library",
+    auth: "user", risk: "destructive", idempotency: "required", handler: "withdrawPrompt",
+    input: {type:"object", properties:{id:{type:"string", pattern:"^pvt[a-f0-9]{32}$"}, expectedRevision:{type:"integer", minimum:1}}, required:["id"], additionalProperties:false},
     output: {type:"object", additionalProperties:true}
   }
 }};
