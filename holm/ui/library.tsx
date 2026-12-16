@@ -18,6 +18,8 @@ import { Badge } from "@/components/ui/badge";
 import { getPromptUrl } from "@/lib/urls";
 import { useSearchParams } from "./bridges";
 import {DatasetTools} from './dataset-tools';
+import { McpServerPopup } from './holm-mcp-popup';
+import { identity } from './identity';
 import { BookmarkButton } from './collection';
 import strings from "../en.json";
 
@@ -29,6 +31,7 @@ type Row = {
   title: string;
   author: string;
   username?: string;
+  authorAvatar?: string | null;
   contributors?: string[];
   structuredFormat?: string;
   type: string;
@@ -70,13 +73,17 @@ export async function full(p: Row, catalog: Catalog) {
   if (typeof text !== "string") throw Error("body");
   return text;
 }
-const byName = (name: string) => ({
+const byName = (name: string, avatar: string | null = null) => ({
   id: name,
   name,
   username: name,
-  avatar: null,
+  avatar,
 });
-const author = (p: Row) => byName(p.username || p.author.split(",")[0]);
+const author = (p: Row) => {
+  const name = p.username || p.author.split(",")[0];
+  const sameSignedInMember = identity?.member && (identity.member.name === p.author || identity.member.name === name);
+  return byName(name, p.authorAvatar || (sameSignedInMember ? identity.member.picture : null) || null);
+};
 function useBodies(rows: Row[]) {
   const catalog = useCatalog();
   const [retry, setRetry] = useState(0);
@@ -202,7 +209,10 @@ export function Listing() {
           <span className="text-xs text-muted-foreground" role="status">{t('search.found', {count:filtered.length})}</span>
         </div>
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <DatasetTools/>
+          <div className="flex items-center gap-2">
+            <DatasetTools/>
+            <McpServerPopup />
+          </div>
           <Button size="sm" className="h-8 text-xs w-full sm:w-auto" asChild><a href="/prompts/new"><Plus className="h-3.5 w-3.5 mr-1"/>{t('prompts.create')}</a></Button>
         </div>
       </div>

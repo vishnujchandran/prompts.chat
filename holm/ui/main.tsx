@@ -1,4 +1,4 @@
-import React, { Children, cloneElement, isValidElement } from "react";
+import React, { Children, cloneElement, isValidElement, useEffect, useState, useTransition } from "react";
 import { createRoot } from "react-dom/client";
 import { IntlProvider } from "use-intl";
 import { Toaster } from "sonner";
@@ -17,10 +17,13 @@ const Presentation=React.lazy(()=>import('./reference-routes').then(m=>({default
 import {BotDirectory, CatalogDirectory} from './directories';
 import { PromptmastersContent } from '@/components/promptmasters/promptmasters-content';
 import {routeData} from './route-data';
+import { usePathname } from './bridges';
 import { DiscoveryPrompts } from './home';
 import {TaxonomyPage} from './taxonomy';
 import {PublicPage} from './public-page';
 import { CollectionPage } from './collection';
+import { PublicProfile } from './profile';
+import { AboutPage, BrandPage, DevelopersPage, SupportPage, WorkflowsPage } from './extra-pages';
 import strings from "../en.json";
 
 // The homepage uses a raw.githubusercontent.com video literal; resolve that one
@@ -48,11 +51,24 @@ function localMedia(n) {
       )
     : cloneElement(n, props);
 }
+
 declare const __COMMUNITY_CATALOG__: boolean;
-async function main() {
+declare const __DIRECTORY_SEEDS__: boolean;
+
+type RouteState = {
+  catalog: any;
+  messages: any;
+  page: React.ReactNode;
+  locale: string;
+};
+
+function currentLocale() {
   const lang = localStorage.getItem("prompt-language") || "en";
-  const locale = /^[a-z]{2}$/.test(lang) ? lang : "en";
-  const path=location.pathname.replace(/\/$/,'');
+  return /^[a-z]{2}$/.test(lang) ? lang : "en";
+}
+
+async function buildRoute(path: string): Promise<RouteState> {
+  const locale = currentLocale();
   const homeView=path===''?import('../../src/app/page'):null;
   const {catalog,messages,bots,teams,localTeams}=await routeData(path,locale);
   document.documentElement.lang = locale;
@@ -64,15 +80,13 @@ async function main() {
     localStorage.getItem("prompt-theme") === "dark"
   );
   window.holmMessages = messages;
+  document.title = 'prompts.chat';
   let page;
   if (!path) {
     const legacy = /^#p=([a-f0-9]{24})$/.exec(location.hash);
     if (legacy) {
       const row = catalog.entries.find((p) => p.id === legacy[1]);
-      if (row) {
-        location.replace(detailURL(row));
-        return;
-      }
+      if (row) location.replace(detailURL(row));
     }
     page = localMedia(await (await homeView!).default());
   } else if (path === "/prompts") page = <Listing />;
@@ -88,7 +102,7 @@ async function main() {
     else if(part==='new')page=<LocalBotPage team={isTeam}/>;
     else if(!isTeam&&/^(bot|hid)[0-9a-f]{32}(?:_|$)/.test(part))page=<LocalBotPage team={false} recordKey={part.split('_')[0]} edit={action==='edit'}/>;
     else {
-      if(isTeam&&part&&(!__COMMUNITY_CATALOG__||action==='edit'||localTeams.some(t=>t.slug===part)))page=<LocalBotPage team recordKey={part} edit={action==='edit'}/>;
+      if(isTeam&&part&&(!__DIRECTORY_SEEDS__||action==='edit'||localTeams.some(t=>t.slug===part)))page=<LocalBotPage team recordKey={part} edit={action==='edit'}/>;
       else page=<BotDirectory path={path} bots={bots} teams={teams}/>;
     }
   } else if(path==='/feed'||/^\/(categories|tags)(?:\/[^/]+)?$/.test(path))page=<TaxonomyPage path={path}/>;
@@ -97,10 +111,16 @@ async function main() {
   else if(path==='/privacy')page=<HolmPrivacyPage/>;
   else if(path==='/terms')page=<HolmTermsPage/>;
   else if(path==='/settings')page=<HolmSettingsPage/>;
+  else if(/^\/@[a-z0-9-]{1,80}$/.test(path))page=<PublicProfile handle={path.slice(2)} bots={bots} teams={teams}/>;
+  else if(path==='/about')page=<AboutPage/>;
+  else if(path==='/support')page=<SupportPage/>;
+  else if(path==='/workflows')page=<WorkflowsPage/>;
+  else if(path==='/developers')page=<DevelopersPage/>;
+  else if(path==='/brand')page=<BrandPage/>;
   else if(path==='/presentation')page=<Presentation/>;
   else if(path==='/how-to-write-effective-prompts')page=await (await import('./reference-routes')).Guide();
   else if(path==='/skills')page=<SkillsIndex/>;
-  else if (path==='/taste' || /^\/@[^/]+$/.test(path)) page=<CatalogDirectory path={path}/>;
+  else if (path==='/taste') page=<CatalogDirectory path={path}/>;
   else if (path === '/promptmasters') page=<><PromptmastersContent translations={messages.promptmasters}/><p className="container py-4 text-muted-foreground">{__COMMUNITY_CATALOG__?'Rankings from the packaged public snapshot, not votes on this instance.':'There are no local rankings. Voting is not enabled on this installation.'}</p></>;
   else {
     const row = catalog.entries.find((p) => detailURL(p) === path);
@@ -115,12 +135,38 @@ async function main() {
     );
     if (row) document.title = `${row.title} · prompts.chat`;
   }
-  createRoot(document.getElementById("root")).render(
+  return {catalog,messages,page,locale};
+}
+
+function Shell() {
+  const path = usePathname().replace(/\/$/, '');
+  const [route, setRoute] = useState<RouteState | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    let active = true;
+    buildRoute(path).then((next) => {
+      if (active) startTransition(() => setRoute(next));
+    }, (e) => {
+      console.error("Guest UI route load failed:", e.message);
+      if (active) startTransition(() => setRoute((prev) => prev && ({
+        ...prev,
+        page: <div className="container py-8"><h1>{strings.failed}</h1><button onClick={() => location.reload()}>{strings.retry}</button></div>
+      })));
+    });
+    return () => { active = false; };
+  }, [path]);
+
+  const messages = route?.messages || strings;
+  const locale = route?.locale || "en";
+  const content = route ? route.page : <PagePending/>;
+
+  return (
     <IntlProvider locale={locale} messages={messages} timeZone="UTC">
-      <Library.Provider value={catalog}>
+      <Library.Provider value={route?.catalog || {entries:[],chunks:{},categories:[],tags:[]}}>
         <div className="min-h-screen flex flex-col">
           <Header authProvider="credentials" allowRegistration={false} />
-          <main className="flex-1"><React.Suspense fallback={<PagePending/>}>{page}</React.Suspense></main>
+          <main className="flex-1"><React.Suspense fallback={<PagePending/>}>{isPending ? <PagePending/> : content}</React.Suspense></main>
           <Footer />
         </div>
         <Toaster />
@@ -128,12 +174,5 @@ async function main() {
     </IntlProvider>
   );
 }
-main().catch((e) => {
-  console.error("Guest UI initialization failed:", e.message);
-  const el = document.getElementById("root");
-  el.replaceChildren(document.createTextNode(strings.failed + " "));
-  const retry = document.createElement("button");
-  retry.textContent = strings.retry;
-  retry.onclick = () => location.reload();
-  el.append(retry);
-});
+
+createRoot(document.getElementById("root")).render(<Shell/>);

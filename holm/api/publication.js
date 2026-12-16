@@ -31,13 +31,13 @@ export function projectVisibility(tx,member,draftKey,doc){
       // Equal-revision fence with no row = withdrawn. A delayed release must not reopen it.
       if(fence?.revision===doc.revision)return row?{ok:true}:{error:'superseded',status:409};
       if(!row && tx.count(index,{})>=LIMIT)return {error:'publication_limit',status:409};
-      const metadata={audience:doc.audience==='web'?'web':'legacy',key,title:doc.title,description:doc.description,excerpt:doc.content.replace(/\s+/g,' ').slice(0,140),author:member.name||'Member',categoryId:doc.categoryId,tagIds:doc.tagIds,date:row?.date||new Date().toISOString()};
+      const metadata={audience:doc.audience==='web'?'web':'legacy',key,title:doc.title,description:doc.description,excerpt:doc.content.replace(/\s+/g,' ').slice(0,140),author:member.name||'Member',authorAvatar:member.picture||null,categoryId:doc.categoryId,tagIds:doc.tagIds,date:row?.date||new Date().toISOString()};
       put(tx,index,row,metadata);put(tx,bodies,body,{key,content:doc.content});
     }
     put(tx,fences,fence,{key,owner:member.id,draftKey,revision:doc.revision});
     return {ok:true};
 }
-function publicRow(row){const {key,title,description,excerpt,author,categoryId,tagIds,date}=row;return {id:key,title,description,excerpt,author,categoryId,tagIds,date,slug:'',type:'TEXT'};}
+function publicRow(row){const {key,title,description,excerpt,author,authorAvatar,categoryId,tagIds,date,type}=row;const promptType=type||'TEXT';return {id:key,title,description,excerpt,author,authorAvatar:authorAvatar||null,categoryId,tagIds,date,slug:'',type:promptType,kind:promptType};}
 export function canReadPublication(h,key,legacy){
   const row=h.app.ds.findOne(index,{key});
   if(!row)return false;

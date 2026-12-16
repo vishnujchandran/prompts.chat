@@ -66,7 +66,7 @@ export async function botAuthoring(req,h,path){
   update(tx,'bot_write_budgets',budget,{owner:m.id,window,used:used+1});
   const uid=crypto.randomUUID().replace(/-/g,''),base=slug(v.title);let target=old?.key;
   if(!target){if(team){target=base==='new'?'new-team':base;const initial=target;let i=2;while(tx.findOne(table,{key:target}))target=initial+'-'+i++;}else target=(privateRealm?'hid':'bot')+uid;}
-  const row={key:target,slug:team?target:old?.slug||base,title:v.title,name:v.title,description:v.description||'',owner:m.id,author:m.name||'Member',receipt:old?.receipt||receipt,revision:(old?.revision||0)+1,
+  const row={key:target,slug:team?target:old?.slug||base,title:v.title,name:v.title,description:v.description||'',owner:m.id,author:m.name||'Member',authorAvatar:m.picture||null,receipt:old?.receipt||receipt,revision:(old?.revision||0)+1,
    ...(team?{memberCount:v.members.length,members:v.members,links:v.links,categoryId:v.categoryId||null,tagIds:v.tagIds}:{platforms:v.botPlatforms,categoryId:v.categoryId||null,tagIds:v.tagIds,routineTypes:v.botConfig.routines.map(r=>r.type),icon:v.botIcon||null,color:v.botColor||null,computerRequirements:v.computerRequirements,isPrivate:v.isPrivate})};
   update(tx,table,old,row);update(tx,table+'_body',tx.findOne(table+'_body',{key:target}),{key:target,value:{input:v,...(team?{}:{content:v.content,config:v.botConfig})}});
   return reply({id:target,slug:row.slug},old?200:201);

@@ -25,7 +25,7 @@ def confine_site(stage, static_assets, locale_urls):
     # listed here may bypass the gate; everything else is privately mapped by URL.
     web, api = stage/'web', stage/'api'
     public = {'welcome.css','logo.svg','logo-dark.svg','icon.png','apple-touch-icon.png','og.png',
-              'book-cover.jpg','context7.svg','deepwiki.svg','manifest.webmanifest',
+              'book-cover.jpg','context7.svg','deepwiki.svg','mcp.svg','mcp-dark.svg','manifest.webmanifest',
               'inter.woff2','geist-mono.woff2','playfair-display.woff2'}
     mime = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8',
             '.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8'}
@@ -46,7 +46,7 @@ def confine_site(stage, static_assets, locale_urls):
     (api/'delivery-map.json').write_bytes(encoded(mapping))
 
 
-def build(stage, include_community=False):
+def build(stage, include_community=False, include_directories=True):
     web = stage / 'web'
     data = web / 'data'
     notices = web / 'notices'
@@ -55,7 +55,7 @@ def build(stage, include_community=False):
     shutil.copyfile(HERE / 'holm.json', stage / 'holm.json')
     for name in ['logo.svg', 'favicon/favicon-96x96.png']:
         shutil.copyfile(ROOT / 'public' / name, web / ('logo.svg' if name.endswith('svg') else 'icon.png'))
-    for name in ['logo-dark.svg','deepwiki.svg','context7.svg','book-cover.jpg']:
+    for name in ['logo-dark.svg','deepwiki.svg','context7.svg','mcp.svg','mcp-dark.svg','book-cover.jpg']:
         shutil.copyfile(ROOT/'public'/name,web/name)
     shutil.copyfile(ROOT/'public/favicon/apple-touch-icon.png',web/'apple-touch-icon.png')
     (web/'manifest.webmanifest').write_bytes(encoded({'name':'prompts.chat','short_name':'prompts.chat','start_url':'/','icons':[{'src':'/icon.png','sizes':'96x96','type':'image/png'}]}))
@@ -69,8 +69,8 @@ def build(stage, include_community=False):
     for name in ['LICENSE', 'LICENSE-CC0', 'LICENSE-MIT']:
         shutil.copyfile(ROOT / name, notices / (name + '.txt'))
     shutil.copytree(HERE/'api',stage/'api')
-    (stage/'api/catalog-mode.json').write_bytes(encoded({'community':include_community}))
-    if include_community:
+    (stage/'api/catalog-mode.json').write_bytes(encoded({'community':include_community,'directories':include_directories}))
+    if include_community or include_directories:
         shutil.copytree(HERE/'directories',data/'directories')
     else:
         (data/'directories').mkdir()
@@ -142,7 +142,7 @@ def build(stage, include_community=False):
         locale_urls[f.stem]=dictionary('locale-'+f.stem, selected)
     dictionaries=stage/'dictionaries.json'
     dictionaries.write_bytes(encoded({'terms':terms_url,'locales':locale_urls}))
-    subprocess.run(['node',str(HERE/'bundle.mjs'),str(web),*(['--include-community-catalog'] if include_community else [])],cwd=HERE,check=True)
+    subprocess.run(['node',str(HERE/'bundle.mjs'),str(web),*(['--include-community-catalog'] if include_community else []),*(['--include-directory-seeds'] if include_directories else [])],cwd=HERE,check=True)
     # Only fingerprinted build-time assets bypass the handler. HTML, the catalog,
     # and all account/publication APIs stay outside the immutable asset namespace.
     manifest=stage/'modules.json';assets=json.loads(manifest.read_bytes());manifest.unlink()
@@ -178,6 +178,7 @@ def build(stage, include_community=False):
 if __name__ == '__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--include-community-catalog',action='store_true',help='Include the pinned upstream prompts and read-only directories')
+    parser.add_argument('--no-directory-seeds',action='store_true',help='Do not include the small pinned bot/team directory snapshots')
     args=parser.parse_args()
     dist = HERE / 'dist'
     if dist.is_symlink() or (dist.exists() and not (dist / MARKER).is_file()):
@@ -186,7 +187,7 @@ if __name__ == '__main__':
     (dist / MARKER).touch()
     with tempfile.TemporaryDirectory(dir=dist) as temp:
         stage = Path(temp) / 'package'
-        count = build(stage,args.include_community_catalog)
+        count = build(stage,args.include_community_catalog,not args.no_directory_seeds)
         target = dist / 'package'
         if target.exists():
             shutil.rmtree(target)

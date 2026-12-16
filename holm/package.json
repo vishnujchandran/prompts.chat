@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "python3 build.py"
+    "build": "python3 build.py --no-directory-seeds",
+    "build:with-directory-seeds": "python3 build.py"
   },
   "dependencies": {
     "@fontsource-variable/geist-mono": "5.3.0",

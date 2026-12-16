@@ -5,7 +5,7 @@ const TeamDetail=React.lazy(()=>import('holm-team/detail'));
 import {BOT_PLATFORM_INFO} from '@/lib/bots/schema';
 import {useCatalog} from './library';
 
-const attribution=name=>({username:name,name,avatar:null,verified:false});
+const attribution=(name,avatar=null)=>({username:name,name,avatar:avatar||null,verified:false});
 function project(team,bots,terms){
  const members=(team.members||[]).flatMap(m=>{
   const id=m.botId||m.id,bot=m.botSummary||bots.get(id);
@@ -13,7 +13,7 @@ function project(team,bots,terms){
   return [{id,slug:bot.slug,title:bot.title,role:m.role||null,description:m.description||null,icon:bot.icon,color:bot.color,computerRequirements:bot.computerRequirements||[],botSummary:bot}];
  });
  const visible=new Set(members.map(m=>m.id)),links=(team.links||[]).filter(l=>visible.has(l.fromBotId)&&visible.has(l.toBotId));
- return {...team,id:team.id||team.slug,author:attribution(team.author),installable:false,voted:false,voteCount:0,members,links,
+ return {...team,id:team.id||team.slug,author:attribution(team.author,team.authorAvatar),installable:false,voted:false,voteCount:0,members,links,
   category:terms.categories?.find(c=>c.id===(team.categoryId||team.input?.categoryId)),tags:(terms.tags||[]).filter(t=>(team.tagIds||team.input?.tagIds||[]).includes(t.id))};
 }
 export function TeamDirectory({teams,bots}){
@@ -31,6 +31,6 @@ export function TeamDirectory({teams,bots}){
 export function TeamDetailPage({doc,bots=[]}){
  const terms=useCatalog(),t=useTranslations('bots.teams');
  const graph=useMemo(()=>project(doc,new Map(bots.map(b=>[b.id,b])),terms),[doc,bots,terms]);
- const team={...graph,members:graph.members.map(m=>({role:m.role,description:m.description,bot:{...m.botSummary,author:attribution(m.botSummary.author),voteCount:0,config:m.botSummary.config||{routines:[]}}}))};
+ const team={...graph,members:graph.members.map(m=>({role:m.role,description:m.description,bot:{...m.botSummary,author:attribution(m.botSummary.author,m.botSummary.authorAvatar),voteCount:0,config:m.botSummary.config||{routines:[]}}}))};
  return <TeamDetail team={team} graphTeams={[graph]} t={t} canEdit={doc.canEdit===true}/>;
 }

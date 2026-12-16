@@ -16,6 +16,7 @@ const here = path.dirname(fileURLToPath(import.meta.url)),
   root = path.dirname(here),
   out = process.argv[2];
 const community=process.argv.includes('--include-community-catalog');
+const directorySeeds=process.argv.includes('--include-directory-seeds');
 if (!out) throw Error("Expected temporary web output directory");
 const bridges = "ui/bridges.tsx",
   home = "ui/home.tsx";
@@ -39,6 +40,7 @@ const map = new Map(
     "@/components/providers/branding-provider": bridges,
     "@/components/prompts/hero-categories": home,
     "@/components/prompts/discovery-prompts": home,
+    "@/components/prompts/prompt-author": "ui/prompt-author.tsx",
     "@/components/layout/notification-bell": bridges,
     "@/components/action-buttons/action-button-trigger": bridges,
     "@/components/action-buttons/injected-action-button": bridges,
@@ -66,7 +68,7 @@ const bundle = await build({
   platform: "browser",
   target: "es2022",
   nodePaths: [path.join(here, "node_modules")],
-  define: { __PUBLIC_DICTIONARIES__:JSON.stringify(dictionaries), __COMMUNITY_CATALOG__: JSON.stringify(community), "process.env.NODE_ENV": '"production"' },
+  define: { __PUBLIC_DICTIONARIES__:JSON.stringify(dictionaries), __COMMUNITY_CATALOG__: JSON.stringify(community), __DIRECTORY_SEEDS__: JSON.stringify(directorySeeds), "process.env.NODE_ENV": '"production"' },
   plugins: [
     {
       name: "holm-guest",
@@ -100,6 +102,7 @@ const bundle = await build({
         b.onLoad({filter:/\/components\/layout\/header\.tsx$/},async ({path:file})=>{
           let source=await fs.readFile(file,'utf8');
           function swap(original,replacement){if(source.split(original).length!==2)throw Error('Review upstream header identity slot');source=source.replace(original,replacement);}
+          swap('import { useBranding } from', 'import { useHeaderBranding as useBranding } from');
           swap('<Button variant="ghost" className="relative h-8 gap-2 px-2">','<Button variant="ghost" size="icon" aria-label="Holm account" className="size-8 rounded-full p-0">');
           swap('<Avatar className="h-6 w-6">','<Avatar className="size-8 rounded-full">');
           swap('<span className="hidden sm:inline text-sm font-medium">\n                    @{user.username}\n                  </span>',''); // name remains in the open account menu

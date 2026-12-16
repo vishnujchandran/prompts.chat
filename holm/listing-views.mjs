@@ -10,8 +10,8 @@ export function installListingViews(b,root,here){
     const hash={bots:'0922443c139ffac1fcdb46c52d12b841640d66a594ae5fc5e7e1b0010dc07876',skills:'fdf1b9881094cd4c5b23a4e48e8898464969070e764edafb3d5973c6ad89e89d'}[name];
     if(createHash('sha256').update(source).digest('hex')!==hash)throw Error('Review upstream '+name+' page');
     const start=source.lastIndexOf('\n  return (\n    <div className="container py-6">');if(start<0)throw Error(name);
-    let jsx=source.slice(start).replace(/<JsonLd\s[\s\S]*?\n      \/>/,'').replace(/\{!config\.homepage\?\.useCloneBranding && \([\s\S]*?\n          \)\}/,`<DatasetTools listing="${name}"/>`);
-    const imports=`import {DatasetTools} from './ui/dataset-tools';import Link from 'next/link';import {Button} from '@/components/ui/button';import {Plus,Users,ChevronLeft,ChevronRight} from 'lucide-react';`;
+    let jsx=source.slice(start).replace(/<JsonLd\s[\s\S]*?\n      \/>/,'').replace(/\{!config\.homepage\?\.useCloneBranding && \([\s\S]*?\n          \)\}/,`<div className="flex items-center gap-2"><DatasetTools listing="${name}"/><McpServerPopup resource="${name}" /></div>`);
+    const imports=`import {DatasetTools} from './ui/dataset-tools';import {McpServerPopup} from './ui/holm-mcp-popup';import Link from 'next/link';import {Button} from '@/components/ui/button';import {Plus,Users,ChevronLeft,ChevronRight} from 'lucide-react';`;
     if(name==='bots'){
       jsx=jsx.replace(/isWidget\(item\) \? \([\s\S]*?\) : \(\s*(<BotCard[^\n]+\/>)\s*\)/,'$1');
       const href=source.slice(source.indexOf('function pageHref('),source.indexOf('export default async function BotsPage'));

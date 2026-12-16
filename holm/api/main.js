@@ -4,7 +4,7 @@ import {botAuthoring} from './bot-authoring.js';
 import {subscriptions} from './subscriptions.js';
 import {textChanges} from './text-changes.js';
 import {privatePrompts} from './private-prompts.js';
-export {searchPrompts,getPrompt,searchBots,getBot,listMyPrompts,getMyPrompt,createPrompt,updatePrompt,deletePrompt,publishPrompt,withdrawPrompt} from './mcp-ops.js';
+export {searchPrompts,getPrompt,searchBots,getBot,listMyBots,getMyBot,createBot,updateBot,deleteBot,searchTeams,getTeam,listMyTeams,getMyTeam,createTeam,updateTeam,deleteTeam,searchSkills,getSkill,listMySkills,getMySkill,createSkill,updateSkill,deleteSkill,publishSkill,withdrawSkill,listMyPrompts,getMyPrompt,createPrompt,updatePrompt,deletePrompt,publishPrompt,withdrawPrompt} from './mcp-ops.js';
 
 export const contract = {operations:{
   "search.prompts": {
@@ -29,6 +29,132 @@ export const contract = {operations:{
     summary: "Get a public local bot by id from this Holm-hosted prompt library",
     auth: "public", risk: "read", handler: "getBot",
     input: {type:"object", properties:{id:{type:"string", pattern:"^bot[a-f0-9]{32}$"}}, required:["id"], additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "my.bots.list": {
+    summary: "List bots owned by your account on this Holm-hosted prompt library",
+    auth: "user", risk: "read", handler: "listMyBots",
+    input: {type:"object", properties:{limit:{type:"integer", minimum:1, maximum:50}}, additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "my.bot.get": {
+    summary: "Get one bot owned by your account, including instructions and config",
+    auth: "user", risk: "read", handler: "getMyBot",
+    input: {type:"object", properties:{id:{type:"string", pattern:"^(?:bot|hid)[a-f0-9]{32}$"}}, required:["id"], additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "bot.create": {
+    summary: "Create a local bot in your account",
+    auth: "user", risk: "write", idempotency: "required", handler: "createBot",
+    input: {type:"object", properties:{title:{type:"string", minLength:1, maxLength:200}, description:{type:"string", maxLength:500}, content:{type:"string", minLength:1, maxLength:32768}, isPrivate:{type:"boolean"}, botPlatforms:{type:"array", items:{type:"string", enum:["GROK_BOT","OPENCLAW","HERMES","AUTOGPT","DOTS","DUET","MUSE"]}, minItems:1, maxItems:7}, botIcon:{type:["string","null"]}, botColor:{type:["string","null"]}, computerRequirements:{type:"array", items:{type:"string", enum:["CLOUD","LOCAL"]}, maxItems:10}, botConfig:{type:"object", additionalProperties:true}, categoryId:{type:["string","null"], maxLength:120}, tagIds:{type:"array", items:{type:"string", maxLength:120}, maxItems:50}}, required:["title","content"], additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "bot.update": {
+    summary: "Update a bot owned by your account",
+    auth: "user", risk: "write", idempotency: "required", handler: "updateBot",
+    input: {type:"object", properties:{id:{type:"string", pattern:"^(?:bot|hid)[a-f0-9]{32}$"}, title:{type:"string", minLength:1, maxLength:200}, description:{type:"string", maxLength:500}, content:{type:"string", minLength:1, maxLength:32768}, isPrivate:{type:"boolean"}, botPlatforms:{type:"array", items:{type:"string", enum:["GROK_BOT","OPENCLAW","HERMES","AUTOGPT","DOTS","DUET","MUSE"]}, minItems:1, maxItems:7}, botIcon:{type:["string","null"]}, botColor:{type:["string","null"]}, computerRequirements:{type:"array", items:{type:"string", enum:["CLOUD","LOCAL"]}, maxItems:10}, botConfig:{type:"object", additionalProperties:true}, categoryId:{type:["string","null"], maxLength:120}, tagIds:{type:"array", items:{type:"string", maxLength:120}, maxItems:50}, expectedRevision:{type:"integer", minimum:1}}, required:["id"], additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "bot.delete": {
+    summary: "Delete a bot owned by your account when no team references it",
+    auth: "user", risk: "destructive", idempotency: "required", handler: "deleteBot",
+    input: {type:"object", properties:{id:{type:"string", pattern:"^(?:bot|hid)[a-f0-9]{32}$"}}, required:["id"], additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "search.teams": {
+    summary: "Search public local bot teams on this Holm-hosted prompt library",
+    auth: "public", risk: "read", handler: "searchTeams",
+    input: {type:"object", properties:{query:{type:"string", maxLength:120}, limit:{type:"integer", minimum:1, maximum:25}}, additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "get.team": {
+    summary: "Get a public bot team by slug from this Holm-hosted prompt library",
+    auth: "public", risk: "read", handler: "getTeam",
+    input: {type:"object", properties:{slug:{type:"string", pattern:"^[a-z0-9-]{1,100}$"}}, required:["slug"], additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "my.teams.list": {
+    summary: "List bot teams owned by your account",
+    auth: "user", risk: "read", handler: "listMyTeams",
+    input: {type:"object", properties:{limit:{type:"integer", minimum:1, maximum:50}}, additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "my.team.get": {
+    summary: "Get one bot team owned by your account",
+    auth: "user", risk: "read", handler: "getMyTeam",
+    input: {type:"object", properties:{slug:{type:"string", pattern:"^[a-z0-9-]{1,100}$"}}, required:["slug"], additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "team.create": {
+    summary: "Create a public bot team from public local bots on this installation",
+    auth: "user", risk: "write", idempotency: "required", handler: "createTeam",
+    input: {type:"object", properties:{title:{type:"string", minLength:1, maxLength:120}, description:{type:"string", maxLength:4000}, categoryId:{type:["string","null"], maxLength:120}, tagIds:{type:"array", items:{type:"string", maxLength:120}, maxItems:10}, members:{type:"array", minItems:2, maxItems:12, items:{type:"object", properties:{botId:{type:"string", pattern:"^bot[a-f0-9]{32}$"}, role:{type:["string","null"], maxLength:80}, description:{type:["string","null"], maxLength:500}}, required:["botId"], additionalProperties:false}}, links:{type:"array", maxItems:40, items:{type:"object", properties:{fromBotId:{type:"string", pattern:"^bot[a-f0-9]{32}$"}, toBotId:{type:"string", pattern:"^bot[a-f0-9]{32}$"}, label:{type:"string", maxLength:200}}, required:["fromBotId","toBotId","label"], additionalProperties:false}}}, required:["title","members"], additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "team.update": {
+    summary: "Update a bot team owned by your account",
+    auth: "user", risk: "write", idempotency: "required", handler: "updateTeam",
+    input: {type:"object", properties:{slug:{type:"string", pattern:"^[a-z0-9-]{1,100}$"}, title:{type:"string", minLength:1, maxLength:120}, description:{type:"string", maxLength:4000}, categoryId:{type:["string","null"], maxLength:120}, tagIds:{type:"array", items:{type:"string", maxLength:120}, maxItems:10}, members:{type:"array", minItems:2, maxItems:12, items:{type:"object", properties:{botId:{type:"string", pattern:"^bot[a-f0-9]{32}$"}, role:{type:["string","null"], maxLength:80}, description:{type:["string","null"], maxLength:500}}, required:["botId"], additionalProperties:false}}, links:{type:"array", maxItems:40, items:{type:"object", properties:{fromBotId:{type:"string", pattern:"^bot[a-f0-9]{32}$"}, toBotId:{type:"string", pattern:"^bot[a-f0-9]{32}$"}, label:{type:"string", maxLength:200}}, required:["fromBotId","toBotId","label"], additionalProperties:false}}, expectedRevision:{type:"integer", minimum:1}}, required:["slug"], additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "team.delete": {
+    summary: "Delete a bot team owned by your account",
+    auth: "user", risk: "destructive", idempotency: "required", handler: "deleteTeam",
+    input: {type:"object", properties:{slug:{type:"string", pattern:"^[a-z0-9-]{1,100}$"}}, required:["slug"], additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "search.skills": {
+    summary: "Search public skills on this Holm-hosted prompt library",
+    auth: "public", risk: "read", handler: "searchSkills",
+    input: {type:"object", properties:{query:{type:"string", maxLength:120}, limit:{type:"integer", minimum:1, maximum:25}}, additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "get.skill": {
+    summary: "Get a public skill by id from this Holm-hosted prompt library",
+    auth: "public", risk: "read", handler: "getSkill",
+    input: {type:"object", properties:{id:{type:"string", pattern:"^pub[a-f0-9]{32}$"}}, required:["id"], additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "my.skills.list": {
+    summary: "List skills owned by your account",
+    auth: "user", risk: "read", handler: "listMySkills",
+    input: {type:"object", properties:{limit:{type:"integer", minimum:1, maximum:50}}, additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "my.skill.get": {
+    summary: "Get one skill owned by your account",
+    auth: "user", risk: "read", handler: "getMySkill",
+    input: {type:"object", properties:{id:{type:"string", pattern:"^pvt[a-f0-9]{32}$"}}, required:["id"], additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "skill.create": {
+    summary: "Create an Agent Skill in your account",
+    auth: "user", risk: "write", idempotency: "required", handler: "createSkill",
+    input: {type:"object", properties:{title:{type:"string", minLength:1, maxLength:200}, content:{type:"string", minLength:1, maxLength:32768}, description:{type:"string", maxLength:500}, publish:{type:"boolean"}}, required:["title","content"], additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "skill.update": {
+    summary: "Update a skill owned by your account",
+    auth: "user", risk: "write", idempotency: "required", handler: "updateSkill",
+    input: {type:"object", properties:{id:{type:"string", pattern:"^pvt[a-f0-9]{32}$"}, title:{type:"string", minLength:1, maxLength:200}, content:{type:"string", minLength:1, maxLength:32768}, description:{type:"string", maxLength:500}, expectedRevision:{type:"integer", minimum:1}}, required:["id"], additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "skill.delete": {
+    summary: "Delete a skill owned by your account and withdraw its public projection",
+    auth: "user", risk: "destructive", idempotency: "required", handler: "deleteSkill",
+    input: {type:"object", properties:{id:{type:"string", pattern:"^pvt[a-f0-9]{32}$"}}, required:["id"], additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "skill.publish": {
+    summary: "Publish a skill owned by your account",
+    auth: "user", risk: "write", idempotency: "required", handler: "publishSkill",
+    input: {type:"object", properties:{id:{type:"string", pattern:"^pvt[a-f0-9]{32}$"}, expectedRevision:{type:"integer", minimum:1}}, required:["id"], additionalProperties:false},
+    output: {type:"object", additionalProperties:true}
+  },
+  "skill.withdraw": {
+    summary: "Withdraw a public skill owned by your account",
+    auth: "user", risk: "destructive", idempotency: "required", handler: "withdrawSkill",
+    input: {type:"object", properties:{id:{type:"string", pattern:"^pvt[a-f0-9]{32}$"}, expectedRevision:{type:"integer", minimum:1}}, required:["id"], additionalProperties:false},
     output: {type:"object", additionalProperties:true}
   },
   "my.prompts.list": {
@@ -100,7 +226,6 @@ export default {
       const redirect=to=>new Response(null,{status:302,headers:{...headers,Location:to}});
       if(!member&&/^\/prompts\/pub[a-f0-9]{32}\/changes\/new\/?$/.test(path))return redirect('/login?return='+encodeURIComponent(path));
       if(!member&&/^\/bots\/(?:teams\/)?new\/?$/.test(path))return redirect('/login?return='+encodeURIComponent(path));
-      if(path==='/support')return redirect('/');
       if(path==='/docs'||path==='/docs/guide')return redirect('/docs/self-hosting');
       if(path==='/login'||path==='/register'){
         const back=returnPath(url.searchParams.get('return'));
